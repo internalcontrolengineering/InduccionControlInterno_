@@ -1457,7 +1457,14 @@
         const { data, error } = await supabaseClient.rpc('ci_admin_status', {
           p_scope_id: RECORD_ID
         });
-        if (!error && data) {
+        if (error) {
+          console.warn('[CI Admin] RPC ci_admin_status:', error.message || error);
+          // Si la función no existe aún, se asume primer uso para no bloquear la UI
+          if (/Could not find the function|PGRST202/i.test(String(error.message || ''))) {
+            adminMeta.initialized = false;
+            adminMeta.username = null;
+          }
+        } else if (data) {
           adminMeta.initialized = Boolean(data.initialized);
           adminMeta.username = data.username || null;
           if (!adminMeta.initialized) {
@@ -1473,7 +1480,7 @@
           }
         }
       } catch (e) {
-        console.warn('Error consultando estado de admin:', e);
+        console.warn('[CI Admin] Error consultando estado:', e);
       }
       renderAdminAuthUI();
     }
@@ -1558,11 +1565,19 @@
               { onConflict: 'id' }
             );
           if (error) {
-            setSyncIndicator('offline', 'Respaldo local');
+            console.error('[CI Sync] Upsert falló:', error.message || error, error);
+            const raw = String(error.message || error.code || '');
+            const msg = /permission|42501/i.test(raw)
+              ? 'Sin permisos (SQL)'
+              : /JWT|401/i.test(raw)
+                ? 'Auth inválida'
+                : 'Error al guardar';
+            setSyncIndicator('offline', msg);
           } else {
             setSyncIndicator('online', 'Sincronizado');
           }
-        } catch {
+        } catch (e) {
+          console.error('[CI Sync] Excepción al guardar:', e);
           setSyncIndicator('offline', 'Respaldo local');
         }
       };
@@ -1607,9 +1622,17 @@
         } else if (!error) {
           await pushStateToSupabase(true);
         } else {
-          setSyncIndicator('offline', 'Tabla pendiente');
+          console.error('[CI Sync] Lectura falló:', error.message || error, error);
+          const raw = String(error.message || error.code || '');
+          const msg = /permission|42501/i.test(raw)
+            ? 'Sin permisos (SQL)'
+            : /relation|does not exist|42P01/i.test(raw)
+              ? 'Tabla pendiente'
+              : 'Error de lectura';
+          setSyncIndicator('offline', msg);
         }
-      } catch {
+      } catch (e) {
+        console.error('[CI Sync] Sin red al iniciar:', e);
         setSyncIndicator('offline', 'Sin red');
       }
 
@@ -1646,9 +1669,16 @@
             }
           )
           .subscribe((status) => {
-            if (status === 'SUBSCRIBED') setSyncIndicator('online', 'En vivo');
+            console.log('[CI Realtime] canal:', status);
+            if (status === 'SUBSCRIBED') {
+              setSyncIndicator('online', 'En vivo');
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              setSyncIndicator('offline', 'Realtime falló');
+            }
           });
-      } catch {}
+      } catch (e) {
+        console.error('[CI Realtime] No se pudo suscribir:', e);
+      }
     }
 
     // =========================================================================
