@@ -652,32 +652,39 @@
             </button>
           </div>
 
-          <!-- Bloque C: Sesión activa + Opción de cambio de contraseña -->
+          <!-- Bloque C: Sesión activa + Cambio de usuario y contraseña -->
           <div id="adminActiveBox" class="hidden space-y-3 pt-1 border-t border-white/15">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-xs text-[#F2F2F2]">Sesión activa: <strong id="activeAdminUserLabel" class="text-white"></strong></span>
               <button id="toggleChangePassBtn" type="button" class="text-xs font-semibold underline text-[#A4AAB6] hover:text-white cursor-pointer">
-                Cambiar contraseña
+                Cambiar usuario / contraseña
               </button>
             </div>
 
             <div id="changePasswordForm" class="hidden space-y-2.5 p-3 rounded-xl bg-black/30 border border-white/15">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div class="pwd-input-wrap">
-                  <input id="currentPasswordInput" type="password" autocomplete="current-password" placeholder="Contraseña actual" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
-                  <button type="button" data-toggle-pwd="currentPasswordInput" aria-label="Mostrar u ocultar contraseña actual" class="pwd-eye-btn" title="Mostrar / ocultar contraseña actual"></button>
-                </div>
-                <div class="pwd-input-wrap">
-                  <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Nueva contraseña segura" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
-                  <button type="button" data-toggle-pwd="newPasswordInput" aria-label="Mostrar u ocultar nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar nueva contraseña"></button>
-                </div>
+              <div class="text-[11px] text-[#A4AAB6] leading-relaxed">
+                Confirma tu contraseña actual. Puedes cambiar solo el usuario, solo la contraseña, o ambos.
+              </div>
+              <div>
+                <label class="block text-[11px] text-[#A4AAB6] mb-1">Nuevo usuario (opcional)</label>
+                <input id="newUsernameInput" type="text" autocomplete="username" placeholder="Dejar vacío para no cambiar el usuario" class="w-full px-3 py-2 rounded-xl border border-[#7D8597]/40 bg-black/35 text-xs text-white placeholder:text-[#A4AAB6]/60" />
               </div>
               <div class="pwd-input-wrap">
-                <input id="confirmNewPasswordInput" type="password" autocomplete="new-password" placeholder="Confirmar nueva contraseña" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
-                <button type="button" data-toggle-pwd="confirmNewPasswordInput" aria-label="Mostrar u ocultar confirmación de nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar confirmación"></button>
+                <input id="currentPasswordInput" type="password" autocomplete="current-password" placeholder="Contraseña actual (obligatoria)" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                <button type="button" data-toggle-pwd="currentPasswordInput" aria-label="Mostrar u ocultar contraseña actual" class="pwd-eye-btn" title="Mostrar / ocultar contraseña actual"></button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="pwd-input-wrap">
+                  <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Nueva contraseña (opcional)" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                  <button type="button" data-toggle-pwd="newPasswordInput" aria-label="Mostrar u ocultar nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar nueva contraseña"></button>
+                </div>
+                <div class="pwd-input-wrap">
+                  <input id="confirmNewPasswordInput" type="password" autocomplete="new-password" placeholder="Confirmar nueva contraseña" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                  <button type="button" data-toggle-pwd="confirmNewPasswordInput" aria-label="Mostrar u ocultar confirmación de nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar confirmación"></button>
+                </div>
               </div>
               <button id="changePasswordSubmitBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer transition hover:brightness-110" style="background: #33415C;">
-                Actualizar contraseña
+                Guardar cambios de acceso
               </button>
             </div>
           </div>
@@ -686,11 +693,13 @@
         </div>
       </div>
 
+      <!-- Panel protegido: solo visible con sesión de administrador -->
+      <div id="settingsProtectedPanel" class="hidden space-y-5">
       <!-- 1. Edición directa (ubicada dentro de Configuración) -->
       <div class="p-4 rounded-2xl border surface-navy flex items-center justify-between gap-4">
         <div>
           <div class="text-sm font-semibold text-white">Modo editar en pantalla</div>
-          <div class="text-xs text-[#A4AAB6] mt-0.5">Requiere sesión de administrador. Permite editar textos directamente y sincronizar en vivo</div>
+          <div class="text-xs text-[#A4AAB6] mt-0.5">Actívalo para editar textos en la página. Al cerrar esta ventana se cierra la sesión; el modo editar permanece hasta que vuelvas a entrar y lo desactives.</div>
         </div>
         <button id="settingsEditSwitch" type="button" class="ios-switch" aria-checked="false">
           <span class="ios-switch-thumb"></span>
@@ -867,6 +876,7 @@
           Restaurar texto original
         </button>
       </div>
+      </div><!-- /settingsProtectedPanel -->
     </div>
   </div>
 
@@ -1406,12 +1416,16 @@
       const logoutBtn = document.getElementById('adminLogoutBtn');
       const activeUserLabel = document.getElementById('activeAdminUserLabel');
       const sessionPill = document.getElementById('adminSessionPill');
+      const protectedPanel = document.getElementById('settingsProtectedPanel');
 
       const isAuthenticated = Boolean(adminMeta.loggedInUser);
 
       if (sessionPill) {
         if (isAuthenticated) {
           sessionPill.textContent = `Admin: ${adminMeta.loggedInUser}`;
+          sessionPill.classList.remove('hidden');
+        } else if (isEditMode) {
+          sessionPill.textContent = 'Edición activa';
           sessionPill.classList.remove('hidden');
         } else {
           sessionPill.classList.add('hidden');
@@ -1425,26 +1439,49 @@
         loginBox.classList.add('hidden');
         activeBox.classList.add('hidden');
         logoutBtn.classList.add('hidden');
+        if (protectedPanel) protectedPanel.classList.add('hidden');
       } else if (!isAuthenticated) {
-        titleEl.textContent = `Administrador configurado (${adminMeta.username})`;
-        descEl.textContent = 'Inicia sesión para activar la edición en vivo y administrar configuraciones.';
+        titleEl.textContent = 'Acceso restringido';
+        descEl.textContent = 'Ingresa usuario y contraseña del administrador para ver y cambiar la configuración.';
         setupBox.classList.add('hidden');
         loginBox.classList.remove('hidden');
         activeBox.classList.add('hidden');
         logoutBtn.classList.add('hidden');
+        if (protectedPanel) protectedPanel.classList.add('hidden');
       } else {
-        titleEl.textContent = 'Administrador principal autenticado';
-        descEl.textContent = 'Tienes acceso a edición directa en tiempo real y cambio de contraseña.';
+        titleEl.textContent = 'Administrador autenticado';
+        descEl.textContent = 'Puedes editar la inducción, cambiar estilos y actualizar usuario/contraseña. Al cerrar esta ventana se cierra la sesión.';
         setupBox.classList.add('hidden');
         loginBox.classList.add('hidden');
         activeBox.classList.remove('hidden');
         logoutBtn.classList.remove('hidden');
         if (activeUserLabel) activeUserLabel.textContent = adminMeta.loggedInUser;
+        if (protectedPanel) protectedPanel.classList.remove('hidden');
       }
 
-      if (!isAuthenticated && isEditMode) {
-        toggleEditMode(false);
+      // El modo editar NO se apaga al perder la sesión: solo se controla con el switch
+      // mientras hay sesión activa. Así se puede seguir editando tras cerrar el modal.
+      const sw = document.getElementById('settingsEditSwitch');
+      if (sw) {
+        sw.classList.toggle('is-on', isEditMode);
+        sw.setAttribute('aria-checked', String(isEditMode));
       }
+    }
+
+    function closeSettingsAndLogout() {
+      const settingsModal = document.getElementById('settingsModal');
+      if (settingsModal) {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      }
+      // Cierra la sesión de administrador al salir de configuraciones
+      adminMeta.loggedInUser = null;
+      persistAdminSession(null);
+      const changeForm = document.getElementById('changePasswordForm');
+      if (changeForm) changeForm.classList.add('hidden');
+      setAdminFeedback('');
+      renderAdminAuthUI();
+      // Nota: isEditMode se mantiene; para desactivarlo hay que volver a entrar y usar el switch
     }
 
     async function refreshAdminStatus() {
@@ -1819,13 +1856,14 @@
     }
 
     function bindEditableFields(rootEl) {
-      const canEdit = isEditMode && Boolean(adminMeta.loggedInUser);
+      // Una vez activado el modo editar, permanece activo aunque se cierre la sesión del modal
+      const canEdit = Boolean(isEditMode);
       rootEl.querySelectorAll('[data-editable]').forEach((el) => {
         el.setAttribute('contenteditable', canEdit ? 'true' : 'false');
         el.setAttribute('spellcheck', 'false');
 
         el.oninput = () => {
-          if (!canEdit) return;
+          if (!isEditMode) return;
           const path = el.getAttribute('data-path');
           if (!path) return;
           setByPath(appState, path, el.innerText.trim());
@@ -1841,10 +1879,11 @@
     function toggleEditMode(forceVal) {
       const desired = typeof forceVal === 'boolean' ? forceVal : !isEditMode;
 
-      if (desired && !adminMeta.loggedInUser) {
+      // Activar o desactivar el modo editar solo con sesión de administrador
+      if (!adminMeta.loggedInUser) {
         setAdminFeedback(
           adminMeta.initialized
-            ? 'Inicia sesión como administrador principal para activar el modo editar.'
+            ? 'Inicia sesión como administrador para activar o desactivar el modo editar.'
             : 'Configura primero el usuario y contraseña del administrador principal.',
           true
         );
@@ -1861,6 +1900,7 @@
       }
 
       bindEditableFields(document.getElementById('mainStoryContent'));
+      renderAdminAuthUI();
       return true;
     }
 
@@ -2516,8 +2556,8 @@
 
       const sw = document.getElementById('settingsEditSwitch');
       if (sw) {
-        sw.classList.toggle('is-on', isEditMode && Boolean(adminMeta.loggedInUser));
-        sw.setAttribute('aria-checked', String(isEditMode && Boolean(adminMeta.loggedInUser)));
+        sw.classList.toggle('is-on', isEditMode);
+        sw.setAttribute('aria-checked', String(isEditMode));
       }
     }
 
@@ -2583,14 +2623,18 @@
       });
 
       document.getElementById('closeSettingsBtn').addEventListener('click', () => {
-        settingsModal.classList.add('hidden');
-        settingsModal.classList.remove('flex');
+        closeSettingsAndLogout();
       });
 
       settingsModal.addEventListener('click', (e) => {
         if (e.target === settingsModal) {
-          settingsModal.classList.add('hidden');
-          settingsModal.classList.remove('flex');
+          closeSettingsAndLogout();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) {
+          closeSettingsAndLogout();
         }
       });
 
@@ -2676,9 +2720,9 @@
         adminMeta.loggedInUser = null;
         persistAdminSession(null);
         document.getElementById('changePasswordForm').classList.add('hidden');
-        toggleEditMode(false);
+        // No desactiva el modo editar: solo cierra la sesión de configuración
         renderAdminAuthUI();
-        setAdminFeedback('Sesión cerrada.');
+        setAdminFeedback('Sesión cerrada. El modo editar permanece hasta que lo desactives.');
       });
 
       document.getElementById('toggleChangePassBtn').addEventListener('click', () => {
@@ -2689,6 +2733,7 @@
 
       document.getElementById('changePasswordSubmitBtn').addEventListener('click', async () => {
         const curPass = document.getElementById('currentPasswordInput').value || '';
+        const newUser = (document.getElementById('newUsernameInput').value || '').trim();
         const newPass = document.getElementById('newPasswordInput').value || '';
         const confirmNewPass = document.getElementById('confirmNewPasswordInput').value || '';
 
@@ -2696,43 +2741,61 @@
           setAdminFeedback('Ingresa tu contraseña actual.', true);
           return;
         }
-        const pwdErr = validatePasswordStrength(newPass);
-        if (pwdErr) {
-          setAdminFeedback(pwdErr, true);
+        if (!newUser && !newPass) {
+          setAdminFeedback('Indica un nuevo usuario y/o una nueva contraseña.', true);
           return;
         }
-        if (newPass !== confirmNewPass) {
-          setAdminFeedback('La nueva contraseña y su confirmación no coinciden.', true);
+        if (newUser && newUser.length < 3) {
+          setAdminFeedback('El nuevo usuario debe tener al menos 3 caracteres.', true);
           return;
+        }
+        if (newPass) {
+          const pwdErr = validatePasswordStrength(newPass);
+          if (pwdErr) {
+            setAdminFeedback(pwdErr, true);
+            return;
+          }
+          if (newPass !== confirmNewPass) {
+            setAdminFeedback('La nueva contraseña y su confirmación no coinciden.', true);
+            return;
+          }
         }
         if (!supabaseClient || !adminMeta.loggedInUser) {
           setAdminFeedback('Sesión no disponible.', true);
           return;
         }
 
-        const { data, error } = await supabaseClient.rpc('ci_admin_change_password', {
+        const { data, error } = await supabaseClient.rpc('ci_admin_update_credentials', {
           p_scope_id: RECORD_ID,
           p_username: adminMeta.loggedInUser,
           p_current_password: curPass,
-          p_new_password: newPass
+          p_new_username: newUser || null,
+          p_new_password: newPass || null
         });
 
         if (error || !data || !data.ok) {
-          setAdminFeedback((data && data.error) || (error && error.message) || 'No se pudo actualizar la contraseña.', true);
+          setAdminFeedback((data && data.error) || (error && error.message) || 'No se pudo actualizar el acceso.', true);
           return;
         }
 
+        if (data.username) {
+          adminMeta.loggedInUser = data.username;
+          adminMeta.username = data.username;
+          persistAdminSession(data.username);
+        }
+
+        document.getElementById('newUsernameInput').value = '';
         document.getElementById('currentPasswordInput').value = '';
         document.getElementById('newPasswordInput').value = '';
         document.getElementById('confirmNewPasswordInput').value = '';
         document.getElementById('changePasswordForm').classList.add('hidden');
-        setAdminFeedback('Contraseña actualizada correctamente.');
+        renderAdminAuthUI();
+        setAdminFeedback('Usuario y/o contraseña actualizados correctamente.');
       });
 
       // --- Eventos de Configuración Visual y Contenido ---
       document.getElementById('previewIntroFromSettingsBtn').addEventListener('click', () => {
-        settingsModal.classList.add('hidden');
-        settingsModal.classList.remove('flex');
+        closeSettingsAndLogout();
         showIntroAgain();
       });
 
