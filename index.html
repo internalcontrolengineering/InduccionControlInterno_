@@ -1,0 +1,2855 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inducción Institucional · Departamento de Control Interno</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --app-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+
+      /* Paleta sin #0466C8 */
+      --pal-e2: #001845;
+      --pal-e3: #000E29;
+      --pal-e4: #33415C;
+      --pal-e5: #7D8597;
+      --pal-e6: #A4AAB6;
+
+      --accent-color: #33415C;
+      --accent-rgb: 51, 65, 92;
+
+      /* Escalas tipográficas configurables */
+      --title-size: 42px;
+      --subtitle-size: 18px;
+      --body-size: 15px;
+
+      /* Intro estilo Zentinel */
+      --intro-logo-size: 118px;
+      --intro-text-size: 15px;
+      --intro-appname-size: 46px;
+
+      /* Modo Oscura (fondo negro y azul profundo degradando hacia negro en intro) */
+      --bg-canvas: #000000;
+      --bg-section-alt: #090A0B;
+      --bg-elevated: rgba(9, 10, 11, 0.94);
+      --border-subtle: rgba(164, 170, 182, 0.20);
+      --border-strong: rgba(125, 133, 151, 0.42);
+      --text-primary: #FFFFFF;
+      --text-secondary: #F2F2F2;
+      --text-muted: #A4AAB6;
+      --intro-bg: radial-gradient(circle at 50% 32%, #001845 0%, #000E29 46%, #000000 100%);
+    }
+
+    html.light {
+      /* Modo Clara: el lienzo exterior es claro, manteniendo los mismos colores rítmicos en contenedores/tarjetas */
+      --bg-canvas: #FFFFFF;
+      --bg-section-alt: #F2F2F2;
+      --bg-elevated: rgba(255, 255, 255, 0.96);
+      --border-subtle: rgba(51, 65, 92, 0.18);
+      --border-strong: rgba(0, 24, 69, 0.34);
+      --text-primary: #090A0B;
+      --text-secondary: #33415C;
+      --text-muted: #33415C;
+      --intro-bg: radial-gradient(circle at 50% 35%, #F2F2F2 0%, #FFFFFF 65%, #F2F2F2 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--app-font);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+    }
+
+    /* ===================== CONTENEDORES CON LOS MISMOS COLORES RÍTMICOS EN CLARO Y OSCURO ===================== */
+    .surface-navy {
+      background: linear-gradient(145deg, #001845 0%, #000E29 100%);
+      color: #FFFFFF;
+      border-color: rgba(125, 133, 151, 0.38);
+    }
+
+    .surface-deep {
+      background: linear-gradient(145deg, #000E29 0%, #090A0B 100%);
+      color: #FFFFFF;
+      border-color: rgba(125, 133, 151, 0.32);
+    }
+
+    .surface-slate {
+      background: linear-gradient(145deg, #33415C 0%, #001845 100%);
+      color: #FFFFFF;
+      border-color: rgba(164, 170, 182, 0.34);
+    }
+
+    .surface-cadet {
+      background: linear-gradient(145deg, #7D8597 0%, #33415C 100%);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .surface-silver {
+      background: linear-gradient(145deg, #A4AAB6 0%, #7D8597 100%);
+      color: #090A0B;
+      border-color: rgba(51, 65, 92, 0.35);
+    }
+
+    /* ===================== INTRO PERSISTENTE ESTILO ZENTINEL ===================== */
+    #introOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--intro-bg);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s ease, background 0.45s ease;
+      padding: 28px;
+    }
+
+    #introOverlay.is-fading {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #introOverlay.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      display: none;
+    }
+
+    .intro-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      max-width: 820px;
+    }
+
+    .intro-logo-wrap {
+      width: var(--intro-logo-size);
+      height: var(--intro-logo-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+      transform-style: preserve-3d;
+    }
+
+    .intro-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 26px;
+      filter: drop-shadow(0 18px 42px rgba(0, 14, 41, 0.55));
+    }
+
+    .intro-logo-default {
+      width: 100%;
+      height: 100%;
+      border-radius: 28px;
+      background: linear-gradient(145deg, #33415C, #001845);
+      border: 1px solid rgba(164, 170, 182, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 20px 50px rgba(0, 14, 41, 0.55);
+    }
+
+    .intro-spin-active {
+      animation: introSpin3d 2.2s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+    }
+
+    .intro-kicker {
+      margin-top: 24px;
+      color: var(--text-muted);
+      letter-spacing: 0.24em;
+      font-size: var(--intro-text-size);
+      font-weight: 700;
+      text-transform: uppercase;
+      animation: introFadeUp 0.9s 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .intro-appname {
+      margin-top: 14px;
+      font-size: var(--intro-appname-size);
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      animation: introFadeUp 0.95s 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .intro-subcaption {
+      margin-top: 14px;
+      font-size: var(--intro-text-size);
+      color: var(--text-secondary);
+      max-width: 600px;
+      line-height: 1.55;
+      animation: introFadeUp 0.95s 0.95s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .intro-start-btn {
+      margin-top: 38px;
+      padding: 14px 32px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #33415C, #001845);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      border: 1px solid rgba(164, 170, 182, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 14, 41, 0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.2s ease;
+      animation: introFadeUp 0.95s 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .intro-start-btn:hover {
+      transform: scale(1.045);
+      filter: brightness(1.08);
+    }
+
+    @keyframes introSpin3d {
+      0% { transform: rotateY(0deg) scale(0.92); }
+      50% { transform: rotateY(360deg) scale(1.04); }
+      100% { transform: rotateY(720deg) scale(1); }
+    }
+
+    @keyframes introFadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===================== BARRA FLOTANTE SUPERIOR ESTILO APPLE ===================== */
+    .apple-nav-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 10px 35px rgba(0, 14, 41, 0.18);
+    }
+
+    .nav-chapter-link {
+      padding: 6px 12px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.25s ease;
+    }
+
+    .nav-chapter-link:hover {
+      color: var(--text-primary);
+      background: rgba(51, 65, 92, 0.16);
+    }
+
+    .nav-chapter-link.is-active {
+      background: #001845;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* ===================== BOTÓN ENGRANE ===================== */
+    .gear-trigger {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 95;
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #33415C, #001845);
+      border: 1px solid rgba(164, 170, 182, 0.35);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(0, 14, 41, 0.35);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+    }
+
+    .gear-trigger:hover {
+      transform: rotate(45deg) scale(1.08);
+      filter: brightness(1.1);
+    }
+
+    /* ===================== SECCIONES NARRATIVAS Y REVEAL ANIMATIONS ===================== */
+    .story-section {
+      position: relative;
+      padding: 96px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+
+    .story-section.is-alt {
+      background-color: var(--bg-section-alt);
+    }
+
+    .section-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .bento-card {
+      border-radius: 26px;
+      border: 1px solid;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 20px 44px rgba(0, 14, 41, 0.24);
+    }
+
+    /* ===================== ORGANIGRAMA CON LOS MISMOS COLORES EN CLARO Y OSCURO ===================== */
+    .org-diagram-shell {
+      border-radius: 26px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-section-alt);
+      padding: 28px;
+      box-shadow: 0 20px 50px rgba(0, 14, 41, 0.16);
+    }
+
+    .org-tier-bar {
+      border-radius: 14px;
+      padding: 20px 28px;
+      text-align: center;
+      box-shadow: 0 10px 26px rgba(0, 14, 41, 0.22);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+
+    .org-tier-bar:hover {
+      transform: scale(1.012);
+    }
+
+    .org-tier-1 {
+      background: linear-gradient(135deg, #001845 0%, #000E29 100%);
+      color: #FFFFFF;
+    }
+
+    .org-tier-2 {
+      background: linear-gradient(135deg, #33415C 0%, #001845 100%);
+      color: #FFFFFF;
+    }
+
+    .org-tier-3 {
+      background: linear-gradient(135deg, #7D8597 0%, #33415C 100%);
+      color: #FFFFFF;
+    }
+
+    /* Tipografía dinámica vinculada a variables */
+    .dyn-title {
+      font-size: var(--title-size);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--text-primary);
+    }
+
+    .dyn-subtitle {
+      font-size: var(--subtitle-size);
+      font-weight: 400;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .dyn-body {
+      font-size: var(--body-size);
+      line-height: 1.65;
+    }
+
+    .dyn-muted {
+      font-size: calc(var(--body-size) * 0.93);
+      line-height: 1.6;
+      opacity: 0.92;
+    }
+
+    /* Modo edición */
+    body.is-editing [data-editable] {
+      outline: 1px dashed #7D8597;
+      outline-offset: 4px;
+      border-radius: 6px;
+      cursor: text;
+      transition: background-color 0.2s ease, outline-color 0.2s ease;
+    }
+
+    body.is-editing [data-editable]:hover,
+    body.is-editing [data-editable]:focus {
+      background-color: rgba(51, 65, 92, 0.28);
+      outline: 1.5px solid #FFFFFF;
+    }
+
+    /* Switch iOS */
+    .ios-switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 9999px;
+      background: rgba(125, 133, 151, 0.45);
+      padding: 2px;
+      cursor: pointer;
+      transition: background-color 0.25s ease;
+      border: none;
+      flex-shrink: 0;
+    }
+
+    .ios-switch.is-on {
+      background: #33415C;
+    }
+
+    .ios-switch-thumb {
+      display: block;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+      transform: translateX(0);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ios-switch.is-on .ios-switch-thumb {
+      transform: translateX(18px);
+    }
+
+    .pwd-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pwd-input-field {
+      width: 100%;
+      padding: 8px 36px 8px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(125, 133, 151, 0.4);
+      background: rgba(0, 0, 0, 0.35);
+      font-size: 12px;
+      color: #FFFFFF;
+    }
+
+    .pwd-eye-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #A4AAB6;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .pwd-eye-btn:hover {
+      color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== INTRO PERSISTENTE (ESTILO ZENTINEL) ===================== -->
+  <section id="introOverlay" aria-label="Pantalla de bienvenida">
+    <div class="intro-content">
+      <div id="introLogoContainer" class="intro-logo-wrap"></div>
+      <div id="introKickerEl" class="intro-kicker"></div>
+      <h1 id="introTitleEl" class="intro-appname"></h1>
+      <p id="introDescEl" class="intro-subcaption"></p>
+
+      <button id="startPresentationBtn" type="button" class="intro-start-btn">
+        <span id="introBtnTextEl">Iniciar Inducción</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ===================== BARRA FLOTANTE SUPERIOR ESTILO APPLE ===================== -->
+  <header class="fixed top-4 left-4 right-4 z-40 flex items-center justify-between gap-3 pointer-events-none">
+    <div class="apple-nav-pill pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 rounded-full shrink-0">
+      <button id="returnIntroBtn" type="button" title="Volver a la pantalla Intro" class="flex items-center gap-2 text-xs font-semibold tracking-tight hover:opacity-80 transition cursor-pointer">
+        <span class="w-2.5 h-2.5 rounded-full" style="background: linear-gradient(135deg, #33415C, #A4AAB6);"></span>
+        <span id="topBrandLabel">Control Interno</span>
+      </button>
+    </div>
+
+    <nav id="chapterNavBar" aria-label="Secciones de la inducción" class="apple-nav-pill pointer-events-auto hidden lg:flex items-center gap-1 px-2 py-1 rounded-full overflow-x-auto no-scrollbar max-w-[68vw]">
+      <a href="#sec-portada" class="nav-chapter-link is-active">Inicio</a>
+      <a href="#sec-identidad" class="nav-chapter-link">1. Identidad</a>
+      <a href="#sec-estructura" class="nav-chapter-link">2. Estructura</a>
+      <a href="#sec-marcos" class="nav-chapter-link">3. COSO & 3LD</a>
+      <a href="#sec-procesos" class="nav-chapter-link">4. 7 Procesos</a>
+      <a href="#sec-relacion" class="nav-chapter-link">5. Relación</a>
+      <a href="#sec-autoridad" class="nav-chapter-link">6. Autoridad</a>
+      <a href="#sec-evitar" class="nav-chapter-link">7. Qué evitar</a>
+      <a href="#sec-cierre" class="nav-chapter-link">8–9. Cierre</a>
+    </nav>
+
+    <div class="apple-nav-pill pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full shrink-0">
+      <div class="flex items-center gap-1.5 px-1 text-[11px] font-medium" title="Sincronización en tiempo real con Supabase">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>
+        <span id="syncLabel" class="hidden sm:inline opacity-80">Conectando…</span>
+      </div>
+      <span id="adminSessionPill" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#33415C] text-white">
+        Admin
+      </span>
+    </div>
+  </header>
+
+  <!-- ===================== CONTENIDO PRINCIPAL NARRATIVO ===================== -->
+  <main id="mainStoryContent"></main>
+
+  <!-- ===================== FOOTER EJECUTIVO ===================== -->
+  <footer class="py-10 px-6 text-center text-xs opacity-75 border-t" style="border-color: var(--border-subtle);">
+    <p>Departamento de Control Interno · Dirección de Contraloría · Inducción Institucional</p>
+  </footer>
+
+  <!-- ===================== BOTÓN ENGRANE DE CONFIGURACIÓN ===================== -->
+  <button
+    id="openSettingsBtn"
+    type="button"
+    aria-label="Configuración de la presentación"
+    title="Configuración"
+    class="gear-trigger"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <!-- ===================== MODAL DE CONFIGURACIONES (ENGRANE) ===================== -->
+  <div id="settingsModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-[600px] max-h-[90vh] overflow-y-auto rounded-3xl p-6 shadow-2xl border space-y-5" style="background: var(--bg-elevated); border-color: var(--border-strong);">
+      <div class="flex items-center justify-between pb-3.5 border-b" style="border-color: var(--border-subtle);">
+        <div>
+          <h2 class="text-base font-semibold tracking-tight">Configuración de la Inducción</h2>
+          <p id="settingsSyncSub" class="text-xs opacity-70 mt-0.5">Sincronización en tiempo real con Supabase</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="previewIntroFromSettingsBtn"
+            type="button"
+            class="px-3 h-8 rounded-full text-xs font-medium border transition cursor-pointer hover:opacity-90"
+            style="border-color: var(--border-strong);"
+          >
+            Ver Intro
+          </button>
+          <button
+            id="closeSettingsBtn"
+            type="button"
+            class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/10 transition cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- 0. Administrador Principal (Primer Uso / Login / Cambio de Contraseña) -->
+      <div class="space-y-2.5">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider opacity-65">Administrador Principal & Seguridad</span>
+        <div class="p-4 rounded-2xl border surface-deep text-white space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div id="adminStatusTitle" class="text-sm font-semibold text-white">Verificando estado del administrador…</div>
+              <div id="adminStatusDesc" class="text-xs text-[#A4AAB6] mt-0.5">Mínimo 8 caracteres, 1 mayúscula, 1 minúscula y 1 carácter especial.</div>
+            </div>
+            <button
+              id="adminLogoutBtn"
+              type="button"
+              class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold border border-white/25 bg-black/35 hover:bg-black/55 text-white cursor-pointer transition"
+            >
+              Cerrar sesión
+            </button>
+          </div>
+
+          <!-- Bloque A: Configuración inicial (primera vez) -->
+          <div id="adminSetupBox" class="hidden space-y-2.5 pt-1 border-t border-white/15">
+            <div class="text-xs font-semibold text-[#A4AAB6]">Configurar usuario y contraseña por primera vez</div>
+            <div>
+              <input id="setupUsernameInput" type="text" autocomplete="username" placeholder="Usuario administrador (ej. admin_ci)" class="w-full px-3 py-2 rounded-xl border border-[#7D8597]/40 bg-black/35 text-xs text-white placeholder:text-[#A4AAB6]/60" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="pwd-input-wrap">
+                <input id="setupPasswordInput" type="password" autocomplete="new-password" placeholder="Contraseña segura" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                <button type="button" data-toggle-pwd="setupPasswordInput" aria-label="Mostrar u ocultar contraseña" class="pwd-eye-btn" title="Mostrar / ocultar contraseña"></button>
+              </div>
+              <div class="pwd-input-wrap">
+                <input id="setupConfirmPasswordInput" type="password" autocomplete="new-password" placeholder="Confirmar contraseña" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                <button type="button" data-toggle-pwd="setupConfirmPasswordInput" aria-label="Mostrar u ocultar confirmación de contraseña" class="pwd-eye-btn" title="Mostrar / ocultar confirmación"></button>
+              </div>
+            </div>
+            <button id="setupAdminSubmitBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer transition hover:brightness-110" style="background: #33415C;">
+              Guardar Administrador Principal
+            </button>
+          </div>
+
+          <!-- Bloque B: Inicio de sesión (cuando ya existe admin y no hay sesión activa) -->
+          <div id="adminLoginBox" class="hidden space-y-2.5 pt-1 border-t border-white/15">
+            <div class="text-xs font-semibold text-[#A4AAB6]">Iniciar sesión como administrador principal</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="loginUsernameInput" type="text" autocomplete="username" placeholder="Usuario" class="w-full px-3 py-2 rounded-xl border border-[#7D8597]/40 bg-black/35 text-xs text-white placeholder:text-[#A4AAB6]/60" />
+              <div class="pwd-input-wrap">
+                <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Contraseña" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                <button type="button" data-toggle-pwd="loginPasswordInput" aria-label="Mostrar u ocultar contraseña" class="pwd-eye-btn" title="Mostrar / ocultar contraseña"></button>
+              </div>
+            </div>
+            <button id="loginAdminSubmitBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer transition hover:brightness-110" style="background: #33415C;">
+              Ingresar
+            </button>
+          </div>
+
+          <!-- Bloque C: Sesión activa + Opción de cambio de contraseña -->
+          <div id="adminActiveBox" class="hidden space-y-3 pt-1 border-t border-white/15">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-[#F2F2F2]">Sesión activa: <strong id="activeAdminUserLabel" class="text-white"></strong></span>
+              <button id="toggleChangePassBtn" type="button" class="text-xs font-semibold underline text-[#A4AAB6] hover:text-white cursor-pointer">
+                Cambiar contraseña
+              </button>
+            </div>
+
+            <div id="changePasswordForm" class="hidden space-y-2.5 p-3 rounded-xl bg-black/30 border border-white/15">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="pwd-input-wrap">
+                  <input id="currentPasswordInput" type="password" autocomplete="current-password" placeholder="Contraseña actual" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                  <button type="button" data-toggle-pwd="currentPasswordInput" aria-label="Mostrar u ocultar contraseña actual" class="pwd-eye-btn" title="Mostrar / ocultar contraseña actual"></button>
+                </div>
+                <div class="pwd-input-wrap">
+                  <input id="newPasswordInput" type="password" autocomplete="new-password" placeholder="Nueva contraseña segura" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                  <button type="button" data-toggle-pwd="newPasswordInput" aria-label="Mostrar u ocultar nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar nueva contraseña"></button>
+                </div>
+              </div>
+              <div class="pwd-input-wrap">
+                <input id="confirmNewPasswordInput" type="password" autocomplete="new-password" placeholder="Confirmar nueva contraseña" class="pwd-input-field placeholder:text-[#A4AAB6]/60" />
+                <button type="button" data-toggle-pwd="confirmNewPasswordInput" aria-label="Mostrar u ocultar confirmación de nueva contraseña" class="pwd-eye-btn" title="Mostrar / ocultar confirmación"></button>
+              </div>
+              <button id="changePasswordSubmitBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white cursor-pointer transition hover:brightness-110" style="background: #33415C;">
+                Actualizar contraseña
+              </button>
+            </div>
+          </div>
+
+          <div id="adminFeedbackMsg" class="text-xs font-medium min-h-[16px] text-[#A4AAB6]"></div>
+        </div>
+      </div>
+
+      <!-- 1. Edición directa (ubicada dentro de Configuración) -->
+      <div class="p-4 rounded-2xl border surface-navy flex items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-semibold text-white">Modo editar en pantalla</div>
+          <div class="text-xs text-[#A4AAB6] mt-0.5">Requiere sesión de administrador. Permite editar textos directamente y sincronizar en vivo</div>
+        </div>
+        <button id="settingsEditSwitch" type="button" class="ios-switch" aria-checked="false">
+          <span class="ios-switch-thumb"></span>
+        </button>
+      </div>
+
+      <!-- 2. Tema y Tipografía -->
+      <div class="space-y-3">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider opacity-65">Paleta Ejecutiva & Tipografía</span>
+        <div class="p-4 rounded-2xl border surface-deep space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-[#A4AAB6] mb-1.5">Modo (Clara / Oscura / Auto)</label>
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl border border-[#7D8597]/35 bg-black/30">
+                <button type="button" data-theme-opt="light" class="theme-opt-btn py-1.5 rounded-lg text-xs font-medium text-white cursor-pointer transition">Clara</button>
+                <button type="button" data-theme-opt="dark" class="theme-opt-btn py-1.5 rounded-lg text-xs font-medium text-white cursor-pointer transition">Oscura</button>
+                <button type="button" data-theme-opt="auto" class="theme-opt-btn py-1.5 rounded-lg text-xs font-medium text-white cursor-pointer transition">Auto</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-[#A4AAB6] mb-1.5">Énfasis de la paleta</label>
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" data-accent-opt="#001845" class="accent-dot w-6 h-6 rounded-full cursor-pointer transition border border-white/25" style="background:#001845" title="#001845"></button>
+                <button type="button" data-accent-opt="#000E29" class="accent-dot w-6 h-6 rounded-full cursor-pointer transition border border-white/25" style="background:#000E29" title="#000E29"></button>
+                <button type="button" data-accent-opt="#33415C" class="accent-dot w-6 h-6 rounded-full cursor-pointer transition border border-white/25" style="background:#33415C" title="#33415C"></button>
+                <button type="button" data-accent-opt="#7D8597" class="accent-dot w-6 h-6 rounded-full cursor-pointer transition border border-white/25" style="background:#7D8597" title="#7D8597"></button>
+                <button type="button" data-accent-opt="#A4AAB6" class="accent-dot w-6 h-6 rounded-full cursor-pointer transition border border-white/25" style="background:#A4AAB6" title="#A4AAB6"></button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="fontFamilySelect" class="block text-xs text-[#A4AAB6] mb-1.5">Tipo de letra</label>
+            <select
+              id="fontFamilySelect"
+              class="w-full px-3 py-2 rounded-xl border border-[#7D8597]/40 text-xs text-white bg-[#001845] focus:outline-none"
+            >
+              <option value="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif">SF Pro / Inter (Apple Ejecutivo)</option>
+              <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans (Geométrica Moderna)</option>
+              <option value="'Montserrat', sans-serif">Montserrat (Corporativa)</option>
+              <option value="'Space Grotesk', sans-serif">Space Grotesk (Editorial Técnica)</option>
+              <option value="'Lora', Georgia, serif">Lora (Serif Ejecutiva)</option>
+              <option value="'Playfair Display', Georgia, serif">Playfair Display (Clásica Alta Dirección)</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-white">
+            <div>
+              <div class="flex justify-between text-[11px] text-[#A4AAB6] mb-1">
+                <span>Títulos</span>
+                <span id="titleSizeVal" class="font-semibold text-white">42px</span>
+              </div>
+              <input id="titleSizeInput" type="range" min="26" max="62" value="42" class="w-full cursor-pointer" style="accent-color: #7D8597" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-[#A4AAB6] mb-1">
+                <span>Subtítulos</span>
+                <span id="subtitleSizeVal" class="font-semibold text-white">18px</span>
+              </div>
+              <input id="subtitleSizeInput" type="range" min="14" max="30" value="18" class="w-full cursor-pointer" style="accent-color: #7D8597" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-[#A4AAB6] mb-1">
+                <span>Texto general</span>
+                <span id="bodySizeVal" class="font-semibold text-white">15px</span>
+              </div>
+              <input id="bodySizeInput" type="range" min="12" max="22" value="15" class="w-full cursor-pointer" style="accent-color: #7D8597" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Configuración del Intro (Logos Claro/Oscuro, Tamaños y Giro en Bucle cada "N" seg) -->
+      <div class="space-y-3">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider opacity-65">Pantalla Intro · Logos, Tamaños y Giro</span>
+        <div class="p-4 rounded-2xl border surface-navy text-white space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Logo Modo Claro -->
+            <div class="p-3 rounded-xl border border-[#7D8597]/35 bg-black/25 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="settingsLogoLightPreview" class="w-11 h-11 rounded-xl border border-[#7D8597]/40 flex items-center justify-center overflow-hidden shrink-0 bg-white text-[#090A0B]"></div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">Logo Modo Claro</div>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <button id="uploadLogoLightBtn" type="button" class="px-2.5 py-0.5 rounded text-[11px] font-medium text-white cursor-pointer" style="background: #33415C;">Subir</button>
+                    <button id="removeLogoLightBtn" type="button" class="px-2.5 py-0.5 rounded text-[11px] border border-[#7D8597]/40 text-[#A4AAB6] hover:text-white cursor-pointer">Quitar</button>
+                    <input id="logoLightFileInput" type="file" accept="image/*" class="hidden" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Logo Modo Oscuro -->
+            <div class="p-3 rounded-xl border border-[#7D8597]/35 bg-black/25 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div id="settingsLogoDarkPreview" class="w-11 h-11 rounded-xl border border-[#7D8597]/40 flex items-center justify-center overflow-hidden shrink-0 bg-[#090A0B] text-white"></div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">Logo Modo Oscuro</div>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <button id="uploadLogoDarkBtn" type="button" class="px-2.5 py-0.5 rounded text-[11px] font-medium text-white cursor-pointer" style="background: #33415C;">Subir</button>
+                    <button id="removeLogoDarkBtn" type="button" class="px-2.5 py-0.5 rounded text-[11px] border border-[#7D8597]/40 text-[#A4AAB6] hover:text-white cursor-pointer">Quitar</button>
+                    <input id="logoDarkFileInput" type="file" accept="image/*" class="hidden" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-[#A4AAB6] mb-1">Etiqueta superior (Kicker)</label>
+              <input id="cfgIntroKicker" type="text" class="w-full px-3 py-1.5 rounded-xl border border-[#7D8597]/40 bg-black/30 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-[#A4AAB6] mb-1">Texto del botón de inicio</label>
+              <input id="cfgIntroBtnText" type="text" class="w-full px-3 py-1.5 rounded-xl border border-[#7D8597]/40 bg-black/30 text-xs text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-[#A4AAB6] mb-1">Título principal del Intro</label>
+            <input id="cfgIntroTitle" type="text" class="w-full px-3 py-1.5 rounded-xl border border-[#7D8597]/40 bg-black/30 text-xs text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-[#A4AAB6] mb-1">Texto descriptivo del Intro</label>
+            <textarea id="cfgIntroDesc" rows="2" class="w-full px-3 py-1.5 rounded-xl border border-[#7D8597]/40 bg-black/30 text-xs text-white resize-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <div class="flex justify-between text-[11px] text-[#A4AAB6] mb-1">
+                <span>Tamaño logo intro</span>
+                <span id="introLogoSizeVal" class="font-semibold text-white">118px</span>
+              </div>
+              <input id="introLogoSizeInput" type="range" min="56" max="240" value="118" class="w-full cursor-pointer" style="accent-color: #7D8597" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] text-[#A4AAB6] mb-1">
+                <span>Tamaño texto intro</span>
+                <span id="introTextSizeVal" class="font-semibold text-white">15px</span>
+              </div>
+              <input id="introTextSizeInput" type="range" min="11" max="32" value="15" class="w-full cursor-pointer" style="accent-color: #7D8597" />
+            </div>
+
+            <div>
+              <label for="introSpinPauseInput" class="block text-[11px] text-[#A4AAB6] mb-1">
+                Pausa entre giros (seg)
+              </label>
+              <input
+                id="introSpinPauseInput"
+                type="number"
+                min="0"
+                max="60"
+                step="0.5"
+                value="3"
+                class="w-full px-2.5 py-1 rounded-xl border border-[#7D8597]/40 bg-black/30 text-xs font-semibold text-white"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Acciones de respaldo -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+        <button id="forcePushSupabaseBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-white cursor-pointer transition hover:opacity-90" style="background: #33415C;">
+          Forzar sincronización ahora
+        </button>
+        <button id="resetDefaultDataBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-rose-500/50 text-rose-500 hover:bg-rose-500/10 cursor-pointer transition">
+          Restaurar texto original
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // SUPABASE REALTIME CONFIG
+    // =========================================================================
+    const SUPABASE_URL = 'https://gxojvnhavvrbdtptphza.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4b2p2bmhhdnZyYmR0cHRwaHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNTk4MzMsImV4cCI6MjExMjgzNTgzM30.YqWBo2iycsXkwItDBIgB2zKNWpxWVA3LAaq-Zlc1TSk';
+    const TABLE_NAME = 'induccion_ci_state';
+    const RECORD_ID = 'induccion_editorial_v6';
+    const LOCAL_BACKUP_KEY = 'induccion_ci_editorial_backup_v6';
+    const ADMIN_SESSION_KEY = 'induccion_ci_admin_session_v6';
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn('No se pudo inicializar Supabase:', e);
+    }
+
+    // =========================================================================
+    // ESTADO COMPLETO CON EL 100% DEL TEXTO DEL DOCUMENTO SIN OMITIR NADA
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        updatedAt: 0,
+        config: {
+          theme: 'dark',
+          accentColor: '#33415C',
+          fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif",
+          titleSize: 42,
+          subtitleSize: 18,
+          bodySize: 15,
+          topBrandLabel: 'Control Interno',
+          introLogoLight: null,
+          introLogoDark: null,
+          introLogoSize: 118,
+          introTextSize: 15,
+          introTitleSize: 46,
+          introSpinPauseSec: 3,
+          introKicker: 'INDUCCIÓN INSTITUCIONAL · MANDOS MEDIOS Y ALTA DIRECCIÓN',
+          introTitle: 'Departamento de Control Interno',
+          introDesc: 'Estructura organizacional, atribuciones, alcance, procesos principales y corresponsabilidad directiva en materia de riesgos y controles internos.',
+          introBtnText: 'Iniciar Inducción'
+        },
+        content: {
+          hero: {
+            kicker: 'INDUCCIÓN INSTITUCIONAL',
+            title: 'Inducción institucional: Departamento de Control Interno',
+            directedLabel: 'Dirigido a:',
+            directedText: 'Personal de nuevo ingreso con puestos de mando medio, gerencial, subdirección y dirección.',
+            objectiveLabel: 'Objetivo de la inducción:',
+            objectiveText: 'Dar a conocer la estructura organizacional, atribuciones, alcance y principales procesos del Departamento de Control Interno, así como establecer cómo se relaciona con las diferentes áreas de la organización, cuáles son sus responsabilidades y qué se espera de los responsables de cada departamento en materia de riesgos y controles internos.'
+          },
+          sec1: {
+            num: '01',
+            title: '1. ¿Qué es el Departamento de Control Interno?',
+            p1: 'El Departamento de Control Interno es una función especializada de segunda línea, cuya responsabilidad consiste en establecer y coordinar el marco institucional para la gestión de riesgos y controles internos, promoviendo que la organización cuente con mecanismos adecuados para prevenir desviaciones, reducir vulnerabilidades y contribuir al cumplimiento de sus objetivos.',
+            p2: 'Su actuación se fundamenta principalmente en el marco COSO, COSO ERM y el Modelo de las Tres Líneas (3LD), proporcionando metodologías, criterios, herramientas y mecanismos de supervisión para que las diferentes áreas administren adecuadamente sus riesgos.',
+            p3: 'Control Interno tiene una visión transversal de la organización, ya que necesita conocer cómo interactúan sus diferentes áreas, identificar exposiciones que puedan afectar los objetivos institucionales y evaluar si los mecanismos de control existentes son suficientes y efectivos.',
+            reasonsTitle: 'Nuestra razón de ser',
+            reasons: [
+              'Fortalecer el ambiente de control de la organización.',
+              'Promover una cultura institucional de prevención y administración de riesgos.',
+              'Establecer criterios homogéneos para la gestión de riesgos y controles.',
+              'Evaluar la suficiencia y efectividad de los controles internos.',
+              'Supervisar que los responsables de los procesos administren adecuadamente sus riesgos.',
+              'Generar información relevante para la toma de decisiones.',
+              'Impulsar el fortalecimiento continuo del sistema de control interno.'
+            ],
+            closingNote: 'Nuestra función no consiste en administrar los riesgos operativos de las áreas ni ejecutar sus controles. Consiste en establecer el marco institucional, evaluar, supervisar y procurar que cada responsable cumpla con sus obligaciones de control.'
+          },
+          sec2: {
+            num: '02',
+            title: '2. Estructura organizacional',
+            intro: 'El Departamento de Control Interno se encuentra integrado dentro de la estructura de Contraloría, bajo una línea de dirección que permite establecer criterios, coordinar iniciativas y dar seguimiento a la gestión institucional de riesgos y controles.',
+            orgChart: [
+              {
+                role: 'Dirección de Contraloría',
+                tagline: 'Dirección estratégica y respaldo institucional',
+                person: 'C.P. Beatriz Quijano Bentata'
+              },
+              {
+                role: 'Jefatura de Control Interno',
+                tagline: 'Dirección y liderazgo de la función de segunda línea',
+                person: 'C.P. Juan Pablo Ojeda González'
+              },
+              {
+                role: 'Coordinación de Normas y Procedimientos',
+                tagline: 'Coordinación metodológica, técnica y operativa de las iniciativas de Control Interno',
+                person: 'L.A.M. Seidy Nayeli Dzul Puc'
+              }
+            ],
+            rolesDetail: [
+              {
+                title: 'Dirección de Contraloría',
+                person: 'C.P. Beatriz Quijano Bentata',
+                p1: 'Es el nivel directivo al que se encuentra adscrita la función de Control Interno.',
+                p2: 'Su participación se relaciona con proporcionar dirección estratégica, respaldo institucional y supervisión sobre los asuntos de control, riesgos y cumplimiento que requieren atención a nivel organizacional.',
+                respLabel: 'Principales responsabilidades:',
+                responsibilities: [
+                  'Alinear las iniciativas de Control Interno con los objetivos y prioridades de la organización.',
+                  'Impulsar una cultura de responsabilidad, transparencia y rendición de cuentas.',
+                  'Dar seguimiento a los asuntos relevantes que requieren intervención directiva.',
+                  'Facilitar la coordinación con las diferentes áreas de la organización.',
+                  'Proporcionar respaldo a las iniciativas de fortalecimiento del ambiente de control.'
+                ],
+                inOtherWords: ''
+              },
+              {
+                title: 'Jefatura de Control Interno',
+                person: 'C.P. Juan Pablo Ojeda González',
+                p1: 'Es responsable de dirigir la función de Control Interno como segunda línea, de acuerdo con el modelo de Tres Líneas y los marcos COSO.',
+                p2: 'Su papel consiste en establecer las directrices, criterios y mecanismos institucionales para que los riesgos y controles sean gestionados de manera consistente en toda la organización.',
+                respLabel: 'Principales responsabilidades:',
+                responsibilities: [
+                  'Dirigir el Programa Institucional de Gestión de Riesgos y Controles.',
+                  'Establecer el marco metodológico para identificar, evaluar, tratar y monitorear los riesgos.',
+                  'Definir criterios institucionales para el diseño y evaluación de controles internos.',
+                  'Supervisar la gestión de riesgos y controles realizada por las áreas responsables.',
+                  'Evaluar la efectividad del sistema de control interno.',
+                  'Promover la capacitación y sensibilización en materia de riesgos y controles.',
+                  'Consolidar y comunicar información relevante para la toma de decisiones.',
+                  'Impulsar iniciativas de mejora y fortalecimiento del sistema de control interno.'
+                ],
+                inOtherWords: 'En otras palabras: la Jefatura no administra los riesgos operativos de cada departamento; establece el marco institucional, dirige la función de supervisión y verifica que los responsables los estén gestionando adecuadamente.'
+              },
+              {
+                title: 'Coordinación de Normas y Procedimientos',
+                person: 'L.A.M. Seidy Nayeli Dzul Puc',
+                p1: 'Es el nivel encargado de coordinar y desarrollar las actividades técnicas y operativas que permiten llevar a la práctica las directrices de Control Interno.',
+                p2: 'Su función va más allá de la gestión documental. Participa en la implementación del marco de gestión de riesgos, el fortalecimiento de controles y el seguimiento de las iniciativas institucionales.',
+                respLabel: 'Principales responsabilidades:',
+                responsibilities: [
+                  'Coordinar la aplicación de metodologías y herramientas de gestión de riesgos.',
+                  'Acompañar a las áreas en la identificación y evaluación de sus riesgos.',
+                  'Analizar la suficiencia y pertinencia de los controles internos.',
+                  'Coordinar evaluaciones de diseño y efectividad de los controles.',
+                  'Dar seguimiento a los planes de tratamiento y acciones de mitigación.',
+                  'Participar en el análisis de impactos al negocio (BIA).',
+                  'Coordinar actividades de difusión, capacitación y comunicación.',
+                  'Gestionar información institucional relacionada con riesgos y controles.',
+                  'Coordinar las actividades de mapeo de procesos y gestión documental como herramientas de entendimiento y fortalecimiento del control.'
+                ],
+                inOtherWords: 'En otras palabras: la Coordinación convierte las directrices y metodologías en herramientas, análisis, evaluaciones y mecanismos de seguimiento que permiten fortalecer el control interno en las diferentes áreas.'
+              }
+            ]
+          },
+          sec3: {
+            num: '03',
+            title: '3. Marco de actuación: COSO y Modelo de las Tres Líneas',
+            intro: 'La actuación del departamento se apoya en dos referentes fundamentales.',
+            cosoTitle: 'COSO y COSO ERM:',
+            cosoIntro: 'Proporcionan los principios y componentes para establecer, evaluar y fortalecer el sistema de control interno y la gestión de riesgos empresariales.',
+            cosoElementsLabel: 'Sus elementos abarcan:',
+            cosoElements: [
+              'Ambiente de control.',
+              'Evaluación de riesgos.',
+              'Actividades de control.',
+              'Información y comunicación.',
+              'Actividades de monitoreo.'
+            ],
+            cosoErmNote: 'COSO ERM complementa esta visión al vincular la gestión de riesgos con la estrategia, el desempeño y la consecución de los objetivos organizacionales.',
+            linesTitle: 'Modelo de las Tres Líneas (3LD):',
+            linesIntro: 'Establece cómo se distribuyen las responsabilidades de gobierno, gestión de riesgos y aseguramiento dentro de la organización.',
+            lines: [
+              {
+                line: 'Primera línea',
+                actor: 'Áreas operativas y administrativas',
+                desc: 'Son responsables de elaborar sus documentos normativos, gestionar sus propios riesgos, ejecutar sus actividades, implementar controles y atender las desviaciones que se presenten.'
+              },
+              {
+                line: 'Segunda línea',
+                actor: 'Control Interno',
+                desc: 'Proporciona metodologías, herramientas, orientación y acompañamiento. Supervisa, cuestiona y evalúa la gestión de riesgos y controles para determinar si resulta adecuada.'
+              },
+              {
+                line: 'Tercera línea',
+                actor: 'Auditoría Interna',
+                desc: 'Proporciona aseguramiento independiente y objetivo sobre la eficacia del gobierno, la gestión de riesgos y el control interno.'
+              }
+            ],
+            linesClosing: 'Es importante señalar que las líneas no representan niveles jerárquicos, sino una distribución de funciones y responsabilidades. La segunda línea no sustituye a la primera, y la tercera debe conservar su independencia.'
+          },
+          sec4: {
+            num: '04',
+            title: '4. Nuestros procesos principales',
+            intro: 'Los siete procesos representan las principales líneas de trabajo mediante las cuales el departamento cumple su función. Cada uno contribuye desde una perspectiva distinta al fortalecimiento del sistema de control interno.',
+            processes: [
+              {
+                title: '4.1. Gestión Documental y Mapeo de Procesos',
+                p1: 'Permite conocer cómo opera la organización, identificar actividades, responsabilidades, interacciones y puntos críticos de control.',
+                p2: 'Su finalidad es contar con información confiable sobre la operación para facilitar el análisis de riesgos, identificar oportunidades de mejora y mantener claridad sobre las responsabilidades de cada área.',
+                listLabel: '',
+                items: [],
+                closing: 'La documentación y el mapeo constituyen herramientas para comprender la operación y evaluar su ambiente de control, no el objetivo central del departamento.'
+              },
+              {
+                title: '4.2. Difusión y Capacitación del Programa de Gestión de Riesgos',
+                p1: 'Busca desarrollar conocimientos y fortalecer la cultura institucional de gestión de riesgos y controles.',
+                p2: 'Incluye la comunicación de metodologías, criterios, responsabilidades y herramientas para que los colaboradores comprendan cómo identificar riesgos y participar en su administración.',
+                listLabel: '',
+                items: [],
+                closing: 'Su finalidad es que la gestión de riesgos forme parte de las responsabilidades cotidianas de los diferentes niveles de la organización.'
+              },
+              {
+                title: '4.3. Gestión Integral de Riesgos y Controles Internos',
+                p1: 'Comprende la coordinación del marco institucional para identificar, analizar, evaluar y dar seguimiento a los riesgos que pueden afectar el cumplimiento de los objetivos.',
+                p2: '',
+                listLabel: 'Considera:',
+                items: [
+                  'Identificación de riesgos inherentes.',
+                  'Análisis de causas, eventos y consecuencias.',
+                  'Evaluación de probabilidad e impacto.',
+                  'Identificación y análisis de controles existentes.',
+                  'Evaluación del riesgo residual.',
+                  'Seguimiento de estrategias de respuesta y mitigación.'
+                ],
+                closing: 'Su propósito es que la organización gestione sus riesgos bajo criterios homogéneos y alineados con COSO y COSO ERM, evitando metodologías aisladas o criterios inconsistentes entre departamentos.'
+              },
+              {
+                title: '4.4. Evaluación de la Efectividad de los Controles Internos',
+                p1: 'Consiste en analizar si los controles establecidos son adecuados para mitigar los riesgos y si realmente funcionan como fueron diseñados.',
+                p2: '',
+                listLabel: 'Considera aspectos como:',
+                items: [
+                  'Diseño del control.',
+                  'Ejecución.',
+                  'Evidencia de cumplimiento.',
+                  'Frecuencia.',
+                  'Alcance.',
+                  'Dependencias.',
+                  'Capacidad de mitigación.',
+                  'Nivel de automatización, cuando corresponda.'
+                ],
+                closing: 'Permite identificar debilidades, brechas de control y oportunidades de fortalecimiento. El objetivo no es únicamente confirmar que existe un control, sino determinar si realmente contribuye a reducir la exposición al riesgo.'
+              },
+              {
+                title: '4.5. Supervisión y Monitoreo para la Administración de Riesgos y Controles',
+                p1: 'Permite dar seguimiento a la evolución de los riesgos, el funcionamiento de los controles y el cumplimiento de las acciones de mitigación.',
+                p2: '',
+                listLabel: 'Incluye:',
+                items: [
+                  'Seguimiento a riesgos identificados.',
+                  'Monitoreo de controles relevantes.',
+                  'Revisión de compromisos y planes de acción.',
+                  'Identificación de desviaciones y situaciones recurrentes.',
+                  'Seguimiento a observaciones emitidas.',
+                  'Escalamiento de situaciones relevantes que requieren atención.'
+                ],
+                closing: 'Su objetivo es proporcionar visibilidad sobre el estado de exposición de la organización, identificar desviaciones oportunamente y promover que los responsables atiendan las situaciones detectadas.'
+              },
+              {
+                title: '4.6. Gestión de Información y Comunicación',
+                p1: 'Comprende la recopilación, integración, análisis y comunicación de información relevante sobre riesgos, controles y desempeño del sistema de control interno.',
+                p2: 'Su finalidad es generar información oportuna, confiable y útil para facilitar la supervisión, el seguimiento y la toma de decisiones en los diferentes niveles de la organización.',
+                listLabel: '',
+                items: [],
+                closing: 'Esta información permite identificar tendencias, riesgos relevantes, debilidades recurrentes y asuntos que requieren atención de los niveles directivos.'
+              },
+              {
+                title: '4.7. BIA (Business Impact Analysis)',
+                p1: 'Consiste en analizar las actividades críticas de la organización y las consecuencias que tendría su interrupción.',
+                p2: '',
+                listLabel: 'Permite identificar:',
+                items: [
+                  'Actividades y procesos críticos.',
+                  'Impactos operativos, financieros y estratégicos.',
+                  'Dependencias internas y externas.',
+                  'Recursos necesarios para mantener o restablecer las operaciones.',
+                  'Tiempos y prioridades de recuperación.'
+                ],
+                closing: 'Su finalidad es aportar información para fortalecer la continuidad del negocio y la capacidad de respuesta ante eventos disruptivos.'
+              }
+            ]
+          },
+          sec5: {
+            num: '05',
+            title: '5. ¿Cómo nos relacionamos con las demás áreas de la organización?',
+            p1: 'Control Interno es una función transversal que tiene alcance sobre las diferentes áreas de la organización.',
+            p2: 'Su participación no está limitada a brindar asesoría o apoyo administrativo, sino que responde a un mandato institucional de fortalecimiento, supervisión y evaluación del sistema de control interno.',
+            p3: 'La relación con las áreas debe entenderse desde una perspectiva de corresponsabilidad, autoridad funcional y rendición de cuentas.',
+            expectFromTitle: '¿Qué esperamos de los gerentes, subgerentes y responsables de área?',
+            expectFrom: [
+              {
+                title: '1. Responsabilidad sobre sus riesgos y controles',
+                desc: 'Cada gerente, subgerente y responsable de área debe conocer los riesgos asociados a su operación, asegurar que existan controles adecuados, garantizar su correcta ejecución, así como elaborar su documentación normativa, garantizando que refleje su operación actual.'
+              },
+              {
+                title: '2. Atención de observaciones y requerimientos',
+                desc: 'Las observaciones, recomendaciones y requerimientos emitidos por Control Interno deben ser atendidos por los responsables de los procesos, quienes deberán analizar las situaciones señaladas, establecer acciones correctivas o preventivas y proporcionar evidencia de su atención.'
+              },
+              {
+                title: '3. Colaboración y transparencia',
+                desc: 'Las áreas deben proporcionar información completa, veraz y oportuna, facilitar las evaluaciones y participar activamente en las iniciativas institucionales de gestión de riesgos y controles.'
+              },
+              {
+                title: '4. Fortalecimiento continuo',
+                desc: 'Los responsables deben promover mejoras en sus mecanismos de control, atender las debilidades identificadas y evitar que las mismas situaciones se repitan.'
+              }
+            ],
+            expectOfTitle: '¿Qué pueden esperar las áreas de Control Interno?',
+            expectOf: [
+              'Metodologías y criterios institucionales para la gestión de riesgos y controles.',
+              'Evaluaciones objetivas sobre el diseño y funcionamiento de sus controles.',
+              'Identificación de vulnerabilidades, desviaciones y oportunidades de fortalecimiento.',
+              'Requerimientos de información y evidencia para sustentar las evaluaciones.',
+              'Observaciones y recomendaciones fundamentadas en riesgos y criterios de control.',
+              'Seguimiento a los compromisos y acciones de mitigación.',
+              'Información consolidada que permita identificar exposiciones relevantes para la organización.'
+            ],
+            closingNote: 'Es importante comprender que Control Interno no sustituye a los responsables de las áreas ni ejecuta sus acciones de mejora. Su función es establecer los criterios, evaluar, supervisar y verificar que las responsabilidades de control se cumplan.'
+          },
+          sec6: {
+            num: '06',
+            title: '6. Autoridad y responsabilidades: ¿Cómo debemos entender nuestra relación?',
+            intro1: 'El modelo de Tres Líneas establece que la gestión de riesgos es una responsabilidad compartida, pero no significa que todas las áreas tengan las mismas funciones ni responsabilidades.',
+            intro2: 'Para comprenderlo, es necesario distinguir tres responsabilidades:',
+            matrixHeaders: ['Función', 'Responsabilidad'],
+            matrix: [
+              {
+                fn: 'Áreas operativas y administrativas',
+                resp: 'Gestionar sus procesos, riesgos y controles; implementar acciones correctivas y preventivas.'
+              },
+              {
+                fn: 'Control Interno',
+                resp: 'Establecer el marco institucional, proporcionar metodologías, evaluar, supervisar, cuestionar y dar seguimiento.'
+              },
+              {
+                fn: 'Auditoría Interna',
+                resp: 'Proporcionar aseguramiento independiente y objetivo sobre el gobierno, la gestión de riesgos y el control interno.'
+              }
+            ],
+            obsTitle: 'Un punto fundamental: las observaciones requieren atención',
+            obsIntro1: 'Cuando Control Interno identifica una debilidad, una exposición al riesgo o una deficiencia en los mecanismos de control, corresponde al responsable del proceso atender la situación dentro de su ámbito de responsabilidad.',
+            obsIntro2: 'El proceso de atención comprende:',
+            obsSteps: [
+              {
+                title: 'Identificación y análisis',
+                desc: 'Analizar la observación, comprender el riesgo asociado y determinar las causas que originaron la situación.'
+              },
+              {
+                title: 'Definición de acciones',
+                desc: 'Establecer acciones correctivas o preventivas, responsables y fechas compromiso.'
+              },
+              {
+                title: 'Implementación',
+                desc: 'Ejecutar las acciones comprometidas y proporcionar evidencia suficiente de su cumplimiento.'
+              },
+              {
+                title: 'Validación y seguimiento',
+                desc: 'Control Interno revisa la atención, evalúa si las acciones son pertinentes y verifica que la situación identificada haya sido atendida de manera satisfactoria.'
+              }
+            ],
+            distinctionTitle: 'Una distinción que debe quedar clara',
+            distinction1: 'Control Interno no está para resolver las observaciones de las áreas; está para identificar y comunicar debilidades que requieren atención por parte de sus responsables.',
+            distinction2: 'Las áreas no deben esperar que Control Interno les indique cómo hacer su trabajo; deben asumir la responsabilidad de administrar sus riesgos y fortalecer sus controles, atendiendo los criterios y requerimientos institucionales.',
+            managersTitle: '¿Qué implica esto para los mandos medios y superiores?',
+            managersIntro1: 'Los gerentes, subgerentes, directores y demás responsables de áreas tienen un papel fundamental, porque su nivel de autoridad implica también responsabilidad sobre el ambiente de control de sus departamentos.',
+            managersIntro2: 'Por lo tanto, se espera que:',
+            managersItems: [
+              'Conozcan los principales riesgos de sus áreas y las consecuencias que podrían generar.',
+              'Conocer los procesos y documentos que forman parte de las funciones de su ámbito de competencia.',
+              'Aseguren que sus equipos ejecuten los controles establecidos.',
+              'Promuevan que las actividades se realicen conforme a los lineamientos institucionales.',
+              'Atiendan oportunamente las observaciones y requerimientos de Control Interno.',
+              'Asignen responsables y recursos para implementar las acciones de mitigación.',
+              'Mantengan evidencia que permita demostrar la ejecución y efectividad de sus controles.',
+              'Asuman la responsabilidad de las situaciones identificadas dentro de su ámbito de competencia.',
+              'Eviten justificar debilidades con argumentos como «siempre se ha hecho así» o «eso es responsabilidad de otra área».'
+            ],
+            managersClosing: 'La responsabilidad de un mando no termina con delegar una actividad: también implica supervisar que se realice adecuadamente y que los riesgos asociados estén controlados.'
+          },
+          sec7: {
+            num: '07',
+            title: '7. ¿Qué debemos evitar en nuestra relación con Control Interno?',
+            intro: 'Es importante establecer algunas situaciones que pueden generar confusión sobre las responsabilidades de cada departamento.',
+            leftHeader: 'Situación que debemos evitar',
+            rightHeader: 'Enfoque correcto',
+            rows: [
+              {
+                avoid: 'Considerar que Control Interno debe resolver los problemas operativos.',
+                correct: 'Cada área debe asumir la responsabilidad de su operación y sus riesgos.'
+              },
+              {
+                avoid: 'Esperar que Control Interno diseñe o ejecute todos los controles o elabore mis documentos operativos.',
+                correct: 'Control Interno establece criterios y evalúa; el área responsable implementa, ejecuta y documenta.'
+              },
+              {
+                avoid: 'Considerar las observaciones como sugerencias opcionales.',
+                correct: 'Las observaciones requieren análisis, atención y evidencia de cumplimiento.'
+              },
+              {
+                avoid: 'Justificar las debilidades porque son prácticas históricas.',
+                correct: 'Las prácticas deben evaluarse conforme a los riesgos y necesidades actuales.'
+              },
+              {
+                avoid: 'Entregar información únicamente cuando se solicita reiteradamente.',
+                correct: 'Mantener disponibilidad, transparencia y oportunidad en la información.'
+              },
+              {
+                avoid: 'Considerar que tener un procedimiento significa tener un control efectivo.',
+                correct: 'La efectividad depende de que el control esté bien diseñado y funcione en la práctica y este implementado en la operación.'
+              }
+            ]
+          },
+          sec8: {
+            num: '08',
+            title: '8. Mensaje institucional de cierre',
+            lead: 'Esta es la idea que queremos que permanezca en el personal de nuevo ingreso, particularmente en quienes ocupan posiciones de mando medio hacia arriba.',
+            headline: 'Control Interno: una función institucional, una responsabilidad compartida.',
+            paragraphs: [
+              'La efectividad del control interno no depende exclusivamente de un departamento; depende de que cada responsable de la organización asuma su papel en la gestión de riesgos y controles.',
+              'Desde Control Interno establecemos el marco metodológico, evaluamos, supervisamos y damos seguimiento para procurar que la organización opere bajo criterios adecuados de control y administración de riesgos.',
+              'Nuestra participación con las áreas no debe entenderse únicamente como una relación de apoyo o asesoría, sino como parte de un esquema institucional de supervisión y rendición de cuentas.',
+              'Cuando Control Interno emite una observación, identifica una debilidad o requiere una acción, el responsable del área debe asumirla y atenderla dentro de su ámbito de competencia.',
+              'Nuestro objetivo no es intervenir en la operación de los departamentos, sino asegurar que existan condiciones adecuadas para que los objetivos de la organización se alcancen, los riesgos se administren y los controles funcionen.'
+            ],
+            motto: 'El control interno es responsabilidad de todos; su supervisión es una función especializada.'
+          },
+          sec9: {
+            num: '09',
+            title: '9. Los tres mensajes que deben quedar claros',
+            cards: [
+              {
+                num: '01',
+                title: 'Control Interno tiene un mandato institucional.',
+                desc: 'No es un departamento de servicio al que se acude únicamente cuando se necesita apoyo. Es una función especializada con atribuciones para establecer criterios, evaluar y supervisar la gestión de riesgos y controles.'
+              },
+              {
+                num: '02',
+                title: 'Cada área es dueña de sus riesgos y su documentación.',
+                desc: 'La responsabilidad de administrar, controlar, corregir y documentar corresponde a sus respectivos responsables. El nivel jerárquico implica también responsabilidad sobre el ambiente de control de su departamento.'
+              },
+              {
+                num: '03',
+                title: 'Las observaciones requieren atención y rendición de cuentas.',
+                desc: 'No basta con recibirlas, justificarlas o conocerlas; deben existir acciones, responsables, compromisos y evidencia que demuestre su atención.'
+              }
+            ]
+          }
+        }
+      };
+    }
+
+    // =========================================================================
+    // ESTADO DE SESIÓN ADMIN + VALIDACIÓN DE CONTRASEÑA SEGURA
+    // =========================================================================
+    let appState = getDefaultState();
+    let isEditMode = false;
+    let isApplyingRemote = false;
+    let saveDebounceTimer = null;
+    let introSpinLoopTimer = null;
+
+    let adminMeta = {
+      initialized: false,
+      username: null,
+      loggedInUser: null
+    };
+
+    function getEyeIconSvg(isVisible) {
+      if (isVisible) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    }
+
+    function initPasswordEyeToggles() {
+      document.querySelectorAll('.pwd-eye-btn[data-toggle-pwd]').forEach((btn) => {
+        const inputId = btn.getAttribute('data-toggle-pwd');
+        const inputEl = document.getElementById(inputId);
+        if (!inputEl) return;
+
+        btn.innerHTML = getEyeIconSvg(false);
+        btn.addEventListener('click', () => {
+          const nextVisible = inputEl.type === 'password';
+          inputEl.type = nextVisible ? 'text' : 'password';
+          btn.innerHTML = getEyeIconSvg(nextVisible);
+        });
+      });
+    }
+
+    function validatePasswordStrength(pwd) {
+      if (typeof pwd !== 'string' || pwd.length < 8) {
+        return 'La contraseña debe tener al menos 8 caracteres.';
+      }
+      if (!/[A-Z]/.test(pwd)) {
+        return 'La contraseña debe incluir al menos una letra mayúscula.';
+      }
+      if (!/[a-z]/.test(pwd)) {
+        return 'La contraseña debe incluir al menos una letra minúscula.';
+      }
+      if (!/[^A-Za-z0-9]/.test(pwd)) {
+        return 'La contraseña debe incluir al menos un carácter especial.';
+      }
+      return null;
+    }
+
+    function setAdminFeedback(msg, isError = false) {
+      const el = document.getElementById('adminFeedbackMsg');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.className = `text-xs font-medium min-h-[16px] ${isError ? 'text-rose-400' : 'text-emerald-300'}`;
+    }
+
+    function restoreAdminSessionFromStorage() {
+      try {
+        const saved = sessionStorage.getItem(ADMIN_SESSION_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.username) {
+            adminMeta.loggedInUser = parsed.username;
+          }
+        }
+      } catch {}
+    }
+
+    function persistAdminSession(username) {
+      try {
+        if (username) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ username }));
+        } else {
+          sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        }
+      } catch {}
+    }
+
+    function renderAdminAuthUI() {
+      const titleEl = document.getElementById('adminStatusTitle');
+      const descEl = document.getElementById('adminStatusDesc');
+      const setupBox = document.getElementById('adminSetupBox');
+      const loginBox = document.getElementById('adminLoginBox');
+      const activeBox = document.getElementById('adminActiveBox');
+      const logoutBtn = document.getElementById('adminLogoutBtn');
+      const activeUserLabel = document.getElementById('activeAdminUserLabel');
+      const sessionPill = document.getElementById('adminSessionPill');
+
+      const isAuthenticated = Boolean(adminMeta.loggedInUser);
+
+      if (sessionPill) {
+        if (isAuthenticated) {
+          sessionPill.textContent = `Admin: ${adminMeta.loggedInUser}`;
+          sessionPill.classList.remove('hidden');
+        } else {
+          sessionPill.classList.add('hidden');
+        }
+      }
+
+      if (!adminMeta.initialized) {
+        titleEl.textContent = 'Primer uso: configura el administrador principal';
+        descEl.textContent = 'Crea tu usuario y contraseña (mín. 8 caracteres, 1 mayúscula, 1 minúscula y 1 carácter especial) y confírmala.';
+        setupBox.classList.remove('hidden');
+        loginBox.classList.add('hidden');
+        activeBox.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+      } else if (!isAuthenticated) {
+        titleEl.textContent = `Administrador configurado (${adminMeta.username})`;
+        descEl.textContent = 'Inicia sesión para activar la edición en vivo y administrar configuraciones.';
+        setupBox.classList.add('hidden');
+        loginBox.classList.remove('hidden');
+        activeBox.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+      } else {
+        titleEl.textContent = 'Administrador principal autenticado';
+        descEl.textContent = 'Tienes acceso a edición directa en tiempo real y cambio de contraseña.';
+        setupBox.classList.add('hidden');
+        loginBox.classList.add('hidden');
+        activeBox.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        if (activeUserLabel) activeUserLabel.textContent = adminMeta.loggedInUser;
+      }
+
+      if (!isAuthenticated && isEditMode) {
+        toggleEditMode(false);
+      }
+    }
+
+    async function refreshAdminStatus() {
+      restoreAdminSessionFromStorage();
+      if (!supabaseClient) {
+        renderAdminAuthUI();
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient.rpc('ci_admin_status', {
+          p_scope_id: RECORD_ID
+        });
+        if (!error && data) {
+          adminMeta.initialized = Boolean(data.initialized);
+          adminMeta.username = data.username || null;
+          if (!adminMeta.initialized) {
+            adminMeta.loggedInUser = null;
+            persistAdminSession(null);
+          } else if (
+            adminMeta.loggedInUser &&
+            adminMeta.username &&
+            adminMeta.loggedInUser.toLowerCase() !== adminMeta.username.toLowerCase()
+          ) {
+            adminMeta.loggedInUser = null;
+            persistAdminSession(null);
+          }
+        }
+      } catch (e) {
+        console.warn('Error consultando estado de admin:', e);
+      }
+      renderAdminAuthUI();
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN SUPABASE REALTIME + RESPALDO LOCAL
+    // =========================================================================
+    function setSyncIndicator(status, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const sub = document.getElementById('settingsSyncSub');
+      if (!dot || !label) return;
+
+      dot.className = 'w-2 h-2 rounded-full inline-block';
+      if (status === 'online') {
+        dot.classList.add('bg-emerald-500');
+        label.textContent = text || 'En vivo';
+        if (sub) sub.textContent = 'Sincronizado en tiempo real con Supabase';
+      } else if (status === 'saving') {
+        dot.classList.add('bg-amber-400', 'animate-pulse');
+        label.textContent = text || 'Sincronizando…';
+      } else {
+        dot.classList.add('bg-slate-400');
+        label.textContent = text || 'Respaldo local';
+        if (sub) sub.textContent = 'Guardado localmente (verifica tabla SQL en Supabase para multidispositivo)';
+      }
+    }
+
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function deepMergeDefaults(base, incoming) {
+      if (!incoming || typeof incoming !== 'object') return base;
+      if (Array.isArray(base)) {
+        return Array.isArray(incoming) && incoming.length === base.length ? incoming : base;
+      }
+      const out = { ...base };
+      for (const key of Object.keys(base)) {
+        if (key in incoming) {
+          if (typeof base[key] === 'object' && base[key] !== null) {
+            out[key] = deepMergeDefaults(base[key], incoming[key]);
+          } else {
+            out[key] = incoming[key];
+          }
+        }
+      }
+      return out;
+    }
+
+    async function pushStateToSupabase(immediate = false) {
+      if (isApplyingRemote) return;
+      appState.updatedAt = Date.now();
+      saveLocalBackup();
+
+      const executeUpsert = async () => {
+        if (!supabaseClient) {
+          setSyncIndicator('offline', 'Local');
+          return;
+        }
+        setSyncIndicator('saving', 'Sincronizando…');
+        try {
+          const { error } = await supabaseClient
+            .from(TABLE_NAME)
+            .upsert(
+              {
+                id: RECORD_ID,
+                payload: appState,
+                updated_at: new Date(appState.updatedAt).toISOString()
+              },
+              { onConflict: 'id' }
+            );
+          if (error) {
+            setSyncIndicator('offline', 'Respaldo local');
+          } else {
+            setSyncIndicator('online', 'Sincronizado');
+          }
+        } catch {
+          setSyncIndicator('offline', 'Respaldo local');
+        }
+      };
+
+      clearTimeout(saveDebounceTimer);
+      if (immediate) {
+        await executeUpsert();
+      } else {
+        saveDebounceTimer = setTimeout(executeUpsert, 350);
+      }
+    }
+
+    async function initSupabaseSync() {
+      const localData = loadLocalBackup();
+      if (localData) {
+        appState = deepMergeDefaults(getDefaultState(), localData);
+      }
+
+      await refreshAdminStatus();
+
+      if (!supabaseClient) {
+        setSyncIndicator('offline', 'Sin SDK');
+        applyAllVisualConfig();
+        renderIntro();
+        renderStoryPage();
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from(TABLE_NAME)
+          .select('payload')
+          .eq('id', RECORD_ID)
+          .maybeSingle();
+
+        if (!error && data && data.payload && Object.keys(data.payload).length > 0) {
+          isApplyingRemote = true;
+          appState = deepMergeDefaults(getDefaultState(), data.payload);
+          saveLocalBackup();
+          isApplyingRemote = false;
+          setSyncIndicator('online', 'En vivo');
+        } else if (!error) {
+          await pushStateToSupabase(true);
+        } else {
+          setSyncIndicator('offline', 'Tabla pendiente');
+        }
+      } catch {
+        setSyncIndicator('offline', 'Sin red');
+      }
+
+      applyAllVisualConfig();
+      renderIntro();
+      renderStoryPage();
+
+      try {
+        supabaseClient
+          .channel('induccion-ci-editorial-realtime-v6')
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: TABLE_NAME,
+              filter: `id=eq.${RECORD_ID}`
+            },
+            (payload) => {
+              const newRow = payload.new;
+              if (!newRow || !newRow.payload) return;
+              if ((newRow.payload.updatedAt || 0) <= appState.updatedAt) return;
+
+              isApplyingRemote = true;
+              appState = deepMergeDefaults(getDefaultState(), newRow.payload);
+              saveLocalBackup();
+              applyAllVisualConfig();
+              renderIntro();
+              if (!document.activeElement || !document.activeElement.hasAttribute('data-editable')) {
+                renderStoryPage();
+              }
+              setSyncIndicator('online', 'Actualizado');
+              setTimeout(() => { isApplyingRemote = false; }, 120);
+            }
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') setSyncIndicator('online', 'En vivo');
+          });
+      } catch {}
+    }
+
+    // =========================================================================
+    // VISUALES, PALETA SIN #0466C8, LOGOS Y GIRO EN BUCLE
+    // =========================================================================
+    function hexToRgbString(hex) {
+      const clean = (hex || '#33415C').replace('#', '');
+      const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0');
+      const num = parseInt(full, 16);
+      return `${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}`;
+    }
+
+    function resolveEffectiveTheme(themeSetting) {
+      if (themeSetting === 'light') return 'light';
+      if (themeSetting === 'dark') return 'dark';
+      const hour = new Date().getHours();
+      return (hour >= 7 && hour < 19) ? 'light' : 'dark';
+    }
+
+    function applyAllVisualConfig() {
+      const cfg = appState.config;
+      const root = document.documentElement;
+
+      const effectiveTheme = resolveEffectiveTheme(cfg.theme);
+      root.classList.remove('dark', 'light');
+      root.classList.add(effectiveTheme);
+
+      root.style.setProperty('--app-font', cfg.fontFamily);
+      root.style.setProperty('--accent-color', cfg.accentColor);
+      root.style.setProperty('--accent-rgb', hexToRgbString(cfg.accentColor));
+      root.style.setProperty('--title-size', `${cfg.titleSize}px`);
+      root.style.setProperty('--subtitle-size', `${cfg.subtitleSize}px`);
+      root.style.setProperty('--body-size', `${cfg.bodySize}px`);
+      root.style.setProperty('--intro-logo-size', `${cfg.introLogoSize}px`);
+      root.style.setProperty('--intro-text-size', `${cfg.introTextSize}px`);
+      root.style.setProperty('--intro-appname-size', `${cfg.introTitleSize}px`);
+
+      const topLabel = document.getElementById('topBrandLabel');
+      if (topLabel) topLabel.textContent = cfg.topBrandLabel || 'Control Interno';
+
+      updateActiveIntroLogoImage();
+      syncSettingsModalControls();
+    }
+
+    function getDefaultShieldSvg() {
+      return `
+        <div class="intro-logo-default">
+          <svg viewBox="0 0 64 64" class="w-1/2 h-1/2 text-white" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M32 6L12 14v16c0 14.5 8.5 26.8 20 30 11.5-3.2 20-15.5 20-30V14L32 6z"></path>
+            <path d="M23 32l6 6 12-13"></path>
+          </svg>
+        </div>
+      `;
+    }
+
+    function getActiveLogoDataUrl() {
+      const cfg = appState.config;
+      const isLight = document.documentElement.classList.contains('light');
+      if (isLight) {
+        return cfg.introLogoLight || cfg.introLogoDark || null;
+      }
+      return cfg.introLogoDark || cfg.introLogoLight || null;
+    }
+
+    function updateActiveIntroLogoImage() {
+      const logoContainer = document.getElementById('introLogoContainer');
+      if (!logoContainer) return;
+      const activeLogo = getActiveLogoDataUrl();
+      logoContainer.innerHTML = activeLogo
+        ? `<img src="${activeLogo}" alt="Logo Institucional" class="intro-logo-img" />`
+        : getDefaultShieldSvg();
+    }
+
+    function stopIntroSpinLoop() {
+      clearTimeout(introSpinLoopTimer);
+      introSpinLoopTimer = null;
+    }
+
+    function triggerSingleIntroSpinAndScheduleNext() {
+      stopIntroSpinLoop();
+      const overlay = document.getElementById('introOverlay');
+      const logoContainer = document.getElementById('introLogoContainer');
+      if (!overlay || !logoContainer || overlay.classList.contains('is-hidden')) return;
+
+      logoContainer.classList.remove('intro-spin-active');
+      void logoContainer.offsetWidth;
+      logoContainer.classList.add('intro-spin-active');
+
+      const spinDurationMs = 2200;
+      const pauseSec = Math.max(0, Number(appState.config.introSpinPauseSec) || 0);
+
+      introSpinLoopTimer = setTimeout(() => {
+        if (!overlay.classList.contains('is-hidden')) {
+          triggerSingleIntroSpinAndScheduleNext();
+        }
+      }, spinDurationMs + pauseSec * 1000);
+    }
+
+    function renderIntro() {
+      const cfg = appState.config;
+      updateActiveIntroLogoImage();
+      document.getElementById('introKickerEl').textContent = cfg.introKicker || '';
+      document.getElementById('introTitleEl').textContent = cfg.introTitle || '';
+      document.getElementById('introDescEl').textContent = cfg.introDesc || '';
+      document.getElementById('introBtnTextEl').textContent = cfg.introBtnText || 'Iniciar Inducción';
+      triggerSingleIntroSpinAndScheduleNext();
+    }
+
+    function dismissIntro() {
+      stopIntroSpinLoop();
+      const overlay = document.getElementById('introOverlay');
+      if (!overlay) return;
+      overlay.classList.add('is-fading');
+      setTimeout(() => {
+        overlay.classList.add('is-hidden');
+        triggerScrollReveals();
+      }, 750);
+    }
+
+    function showIntroAgain() {
+      const overlay = document.getElementById('introOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('is-hidden', 'is-fading');
+      updateActiveIntroLogoImage();
+      triggerSingleIntroSpinAndScheduleNext();
+    }
+
+    // =========================================================================
+    // MOTOR DE EDICIÓN EN VIVO (PROTEGIDO POR SESIÓN DE ADMINISTRADOR)
+    // =========================================================================
+    function setByPath(obj, path, value) {
+      const parts = path.split('.');
+      let cur = obj;
+      for (let i = 0; i < parts.length - 1; i++) {
+        cur = cur[parts[i]];
+      }
+      cur[parts[parts.length - 1]] = value;
+    }
+
+    function bindEditableFields(rootEl) {
+      const canEdit = isEditMode && Boolean(adminMeta.loggedInUser);
+      rootEl.querySelectorAll('[data-editable]').forEach((el) => {
+        el.setAttribute('contenteditable', canEdit ? 'true' : 'false');
+        el.setAttribute('spellcheck', 'false');
+
+        el.oninput = () => {
+          if (!canEdit) return;
+          const path = el.getAttribute('data-path');
+          if (!path) return;
+          setByPath(appState, path, el.innerText.trim());
+          pushStateToSupabase(false);
+        };
+
+        el.onkeydown = (e) => {
+          if (e.key === 'Escape') el.blur();
+        };
+      });
+    }
+
+    function toggleEditMode(forceVal) {
+      const desired = typeof forceVal === 'boolean' ? forceVal : !isEditMode;
+
+      if (desired && !adminMeta.loggedInUser) {
+        setAdminFeedback(
+          adminMeta.initialized
+            ? 'Inicia sesión como administrador principal para activar el modo editar.'
+            : 'Configura primero el usuario y contraseña del administrador principal.',
+          true
+        );
+        return false;
+      }
+
+      isEditMode = desired;
+      document.body.classList.toggle('is-editing', isEditMode);
+
+      const sw = document.getElementById('settingsEditSwitch');
+      if (sw) {
+        sw.classList.toggle('is-on', isEditMode);
+        sw.setAttribute('aria-checked', String(isEditMode));
+      }
+
+      bindEditableFields(document.getElementById('mainStoryContent'));
+      return true;
+    }
+
+    // =========================================================================
+    // ILUSTRACIONES SVG VECTORIALES SIN #0466C8
+    // =========================================================================
+    function svgRadarTransversal() {
+      return `
+        <svg viewBox="0 0 320 260" class="w-full max-w-[300px] mx-auto" fill="none">
+          <defs>
+            <linearGradient id="gradShieldSlate" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#33415C"/>
+              <stop offset="55%" stop-color="#001845"/>
+              <stop offset="100%" stop-color="#000E29"/>
+            </linearGradient>
+          </defs>
+          <circle cx="160" cy="130" r="108" stroke="#A4AAB6" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="5 5"/>
+          <circle cx="160" cy="130" r="76" stroke="#7D8597" stroke-opacity="0.55" stroke-width="1.5"/>
+          <line x1="36" y1="130" x2="284" y2="130" stroke="#7D8597" stroke-opacity="0.35" stroke-width="1.2"/>
+          <line x1="160" y1="14" x2="160" y2="246" stroke="#7D8597" stroke-opacity="0.35" stroke-width="1.2"/>
+          <path d="M160 66 L112 86 V126 C112 162 132 192 160 202 C188 192 208 162 208 126 V86 L160 66 Z" fill="url(#gradShieldSlate)" stroke="#A4AAB6" stroke-width="1.8"/>
+          <path d="M141 133 L154 146 L181 118" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="84" cy="78" r="7" fill="#7D8597" stroke="#FFFFFF" stroke-width="1.5"/>
+          <circle cx="236" cy="78" r="7" fill="#A4AAB6" stroke="#001845" stroke-width="1.5"/>
+          <circle cx="84" cy="182" r="7" fill="#33415C" stroke="#FFFFFF" stroke-width="1.5"/>
+          <circle cx="236" cy="182" r="7" fill="#001845" stroke="#A4AAB6" stroke-width="1.5"/>
+        </svg>
+      `;
+    }
+
+    function svgCosoConcentric() {
+      return `
+        <svg viewBox="0 0 320 230" class="w-full max-w-[290px] mx-auto" fill="none">
+          <rect x="24" y="18" width="272" height="194" rx="22" fill="#7D8597" fill-opacity="0.35" stroke="#A4AAB6" stroke-width="1.5"/>
+          <rect x="46" y="40" width="228" height="150" rx="18" fill="#33415C" fill-opacity="0.75" stroke="#7D8597" stroke-width="1.4"/>
+          <rect x="68" y="62" width="184" height="106" rx="14" fill="#001845" stroke="#A4AAB6" stroke-width="1.5"/>
+          <text x="160" y="106" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700">COSO · COSO ERM</text>
+          <text x="160" y="126" text-anchor="middle" fill="#A4AAB6" font-size="11">Estrategia · Desempeño · Objetivos</text>
+          <text x="160" y="146" text-anchor="middle" fill="#FFFFFF" font-size="10">5 Componentes Integrados</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // RENDERIZADO COMPLETO DE LA EXPERIENCIA NARRATIVA (100% DEL TEXTO)
+    // =========================================================================
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderStoryPage() {
+      const c = appState.content;
+      const main = document.getElementById('mainStoryContent');
+
+      main.innerHTML = `
+        <!-- ===================== HERO / PORTADA ===================== -->
+        <section id="sec-portada" class="story-section pt-32 pb-24">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-5 max-w-4xl">
+              <span data-editable data-path="content.hero.kicker" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase text-white" style="background: linear-gradient(135deg, #33415C, #001845);">
+                ${esc(c.hero.kicker)}
+              </span>
+              <h1 data-editable data-path="content.hero.title" class="dyn-title">${esc(c.hero.title)}</h1>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-5 bento-card surface-slate p-7 sm:p-8 flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                  <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white bg-black/25 border border-white/20">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  </div>
+                  <div data-editable data-path="content.hero.directedLabel" class="text-xs font-bold uppercase tracking-wider text-[#A4AAB6]">${esc(c.hero.directedLabel)}</div>
+                  <p data-editable data-path="content.hero.directedText" class="dyn-body font-semibold text-white">${esc(c.hero.directedText)}</p>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 bento-card surface-navy p-7 sm:p-8 space-y-3">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white border border-white/20" style="background: #33415C;">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+                </div>
+                <div data-editable data-path="content.hero.objectiveLabel" class="text-xs font-bold uppercase tracking-wider text-[#A4AAB6]">${esc(c.hero.objectiveLabel)}</div>
+                <p data-editable data-path="content.hero.objectiveText" class="dyn-body text-white">${esc(c.hero.objectiveText)}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 1. ¿QUÉ ES EL DEPARTAMENTO DE CONTROL INTERNO? ===================== -->
+        <section id="sec-identidad" class="story-section is-alt">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec1.num)}</span>
+              <h2 data-editable data-path="content.sec1.title" class="dyn-title">${esc(c.sec1.title)}</h2>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-7 space-y-4">
+                <div class="bento-card surface-slate p-7 space-y-4">
+                  <p data-editable data-path="content.sec1.p1" class="dyn-body font-medium text-white">${esc(c.sec1.p1)}</p>
+                  <p data-editable data-path="content.sec1.p2" class="dyn-muted text-[#F2F2F2]">${esc(c.sec1.p2)}</p>
+                  <p data-editable data-path="content.sec1.p3" class="dyn-muted text-[#A4AAB6]">${esc(c.sec1.p3)}</p>
+                </div>
+              </div>
+
+              <div class="lg:col-span-5 bento-card surface-deep p-7 flex flex-col items-center justify-center text-center space-y-4">
+                ${svgRadarTransversal()}
+                <span class="text-xs font-bold tracking-wider uppercase text-[#A4AAB6]">Visión Transversal · Segunda Línea</span>
+              </div>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-7 bento-card surface-navy p-7 sm:p-8 space-y-5">
+                <h3 data-editable data-path="content.sec1.reasonsTitle" class="text-xl font-bold tracking-tight text-white">${esc(c.sec1.reasonsTitle)}</h3>
+                <ul class="space-y-3">
+                  ${c.sec1.reasons.map((item, i) => {
+                    const dotColors = ['#7D8597', '#A4AAB6', '#33415C', '#7D8597', '#A4AAB6', '#33415C', '#7D8597'];
+                    return `
+                      <li class="flex items-start gap-3.5">
+                        <span class="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 border border-white/30" style="background: ${dotColors[i % dotColors.length]};"></span>
+                        <span data-editable data-path="content.sec1.reasons.${i}" class="dyn-body text-white">${esc(item)}</span>
+                      </li>
+                    `;
+                  }).join('')}
+                </ul>
+              </div>
+
+              <div class="lg:col-span-5 bento-card surface-slate p-7 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-3">
+                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/25 text-white border border-white/20">
+                    Alcance Institucional
+                  </div>
+                  <p data-editable data-path="content.sec1.closingNote" class="dyn-body text-white font-medium leading-relaxed">
+                    ${esc(c.sec1.closingNote)}
+                  </p>
+                </div>
+                <div class="pt-4 border-t border-white/20 text-xs text-[#F2F2F2]">
+                  Marco institucional · Evaluación · Supervisión
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 2. ESTRUCTURA ORGANIZACIONAL ===================== -->
+        <section id="sec-estructura" class="story-section">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec2.num)}</span>
+              <h2 data-editable data-path="content.sec2.title" class="dyn-title">${esc(c.sec2.title)}</h2>
+              <p data-editable data-path="content.sec2.intro" class="dyn-subtitle">${esc(c.sec2.intro)}</p>
+            </div>
+
+            <!-- ORGANIGRAMA VISUAL -->
+            <div class="reveal-item org-diagram-shell space-y-3">
+              ${c.sec2.orgChart.map((tier, idx) => `
+                <div class="org-tier-bar org-tier-${idx + 1}">
+                  <div data-editable data-path="content.sec2.orgChart.${idx}.role" class="text-lg sm:text-xl font-bold tracking-tight text-white">${esc(tier.role)}</div>
+                  <div data-editable data-path="content.sec2.orgChart.${idx}.tagline" class="text-xs sm:text-sm text-[#F2F2F2] mt-1">${esc(tier.tagline)}</div>
+                  <div data-editable data-path="content.sec2.orgChart.${idx}.person" class="inline-block mt-2.5 px-3.5 py-1 rounded-full text-xs font-semibold bg-black/30 text-white border border-white/20">${esc(tier.person)}</div>
+                </div>
+                ${idx < c.sec2.orgChart.length - 1 ? `
+                  <div class="flex justify-center py-1 opacity-70">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="12" y1="5" x2="12" y2="19"></line>
+                      <polyline points="19 12 12 19 5 12"></polyline>
+                    </svg>
+                  </div>
+                ` : ''}
+              `).join('')}
+            </div>
+
+            <!-- DESGLOSE COMPLETO DE CADA NIVEL -->
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+              ${c.sec2.rolesDetail.map((rd, idx) => {
+                const cardSurface = idx === 0 ? 'surface-navy' : idx === 1 ? 'surface-slate' : 'surface-deep';
+                const badgeBg = idx === 0 ? '#33415C' : idx === 1 ? '#001845' : '#33415C';
+                return `
+                  <article class="bento-card ${cardSurface} p-7 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full text-white border border-white/20" style="background: ${badgeBg};">Nivel 0${idx + 1}</span>
+                      </div>
+                      <h3 data-editable data-path="content.sec2.rolesDetail.${idx}.title" class="text-xl font-bold leading-snug text-white">${esc(rd.title)}</h3>
+                      <div data-editable data-path="content.sec2.rolesDetail.${idx}.person" class="text-xs font-semibold text-[#A4AAB6]">${esc(rd.person)}</div>
+                      <p data-editable data-path="content.sec2.rolesDetail.${idx}.p1" class="dyn-body font-medium text-white pt-1">${esc(rd.p1)}</p>
+                      <p data-editable data-path="content.sec2.rolesDetail.${idx}.p2" class="dyn-muted text-[#F2F2F2]">${esc(rd.p2)}</p>
+
+                      <div class="pt-3 border-t border-white/20 space-y-2.5">
+                        <div data-editable data-path="content.sec2.rolesDetail.${idx}.respLabel" class="text-xs font-bold uppercase tracking-wider text-[#A4AAB6]">${esc(rd.respLabel)}</div>
+                        <ul class="space-y-2">
+                          ${rd.responsibilities.map((resp, rIdx) => `
+                            <li class="flex items-start gap-2.5">
+                              <span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 bg-[#A4AAB6]"></span>
+                              <span data-editable data-path="content.sec2.rolesDetail.${idx}.responsibilities.${rIdx}" class="dyn-muted text-white/95">${esc(resp)}</span>
+                            </li>
+                          `).join('')}
+                        </ul>
+                      </div>
+                    </div>
+
+                    ${rd.inOtherWords ? `
+                      <div class="p-4 rounded-2xl border border-white/25 bg-black/25 text-xs leading-relaxed font-medium text-white">
+                        <span data-editable data-path="content.sec2.rolesDetail.${idx}.inOtherWords">${esc(rd.inOtherWords)}</span>
+                      </div>
+                    ` : ''}
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 3. MARCO DE ACTUACIÓN: COSO Y TRES LÍNEAS ===================== -->
+        <section id="sec-marcos" class="story-section is-alt">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec3.num)}</span>
+              <h2 data-editable data-path="content.sec3.title" class="dyn-title">${esc(c.sec3.title)}</h2>
+              <p data-editable data-path="content.sec3.intro" class="dyn-subtitle">${esc(c.sec3.intro)}</p>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-12 gap-7">
+              <div class="lg:col-span-5 bento-card surface-slate p-7 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                  ${svgCosoConcentric()}
+                  <h3 data-editable data-path="content.sec3.cosoTitle" class="text-xl font-bold text-white">${esc(c.sec3.cosoTitle)}</h3>
+                  <p data-editable data-path="content.sec3.cosoIntro" class="dyn-muted text-[#F2F2F2]">${esc(c.sec3.cosoIntro)}</p>
+                  <div data-editable data-path="content.sec3.cosoElementsLabel" class="text-xs font-bold uppercase tracking-wider pt-1 text-[#A4AAB6]">${esc(c.sec3.cosoElementsLabel)}</div>
+                  <div class="space-y-2">
+                    ${c.sec3.cosoElements.map((el, i) => {
+                      const numBg = ['#001845', '#000E29', '#7D8597', '#33415C', '#001845'][i % 5];
+                      return `
+                        <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/15 bg-black/25">
+                          <span class="text-xs font-bold text-white w-6 h-6 rounded-full flex items-center justify-center shrink-0 border border-white/25" style="background: ${numBg};">${i + 1}</span>
+                          <span data-editable data-path="content.sec3.cosoElements.${i}" class="dyn-body font-medium text-white">${esc(el)}</span>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <p data-editable data-path="content.sec3.cosoErmNote" class="dyn-muted text-white p-4 rounded-2xl border border-white/20 bg-black/25">
+                  ${esc(c.sec3.cosoErmNote)}
+                </p>
+              </div>
+
+              <div class="lg:col-span-7 bento-card surface-navy p-7 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-4">
+                  <h3 data-editable data-path="content.sec3.linesTitle" class="text-xl font-bold text-white">${esc(c.sec3.linesTitle)}</h3>
+                  <p data-editable data-path="content.sec3.linesIntro" class="dyn-muted text-[#A4AAB6]">${esc(c.sec3.linesIntro)}</p>
+
+                  <div class="space-y-4 pt-2">
+                    ${c.sec3.lines.map((ln, idx) => {
+                      const tierBg = idx === 0 ? '#001845' : idx === 1 ? '#33415C' : '#7D8597';
+                      const boxSurf = idx === 0 ? 'surface-deep' : idx === 1 ? 'surface-slate' : 'surface-navy';
+                      return `
+                        <div class="p-5 rounded-2xl border ${boxSurf} transition">
+                          <div class="flex flex-wrap items-center gap-2.5 mb-2">
+                            <span data-editable data-path="content.sec3.lines.${idx}.line" class="px-3 py-1 rounded-full text-xs font-bold text-white border border-white/20" style="background: ${tierBg};">${esc(ln.line)}</span>
+                            <span data-editable data-path="content.sec3.lines.${idx}.actor" class="font-bold dyn-body text-white">${esc(ln.actor)}</span>
+                          </div>
+                          <p data-editable data-path="content.sec3.lines.${idx}.desc" class="dyn-muted text-[#F2F2F2]">${esc(ln.desc)}</p>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="p-5 rounded-2xl surface-slate font-medium dyn-body text-white">
+                  <span data-editable data-path="content.sec3.linesClosing">${esc(c.sec3.linesClosing)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 4. NUESTROS PROCESOS PRINCIPALES (4.1 - 4.7) ===================== -->
+        <section id="sec-procesos" class="story-section">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec4.num)}</span>
+              <h2 data-editable data-path="content.sec4.title" class="dyn-title">${esc(c.sec4.title)}</h2>
+              <p data-editable data-path="content.sec4.intro" class="dyn-subtitle">${esc(c.sec4.intro)}</p>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 md:grid-cols-2 gap-6">
+              ${c.sec4.processes.map((proc, idx) => {
+                const surfClass = idx === 6
+                  ? 'md:col-span-2 surface-slate'
+                  : idx % 3 === 0
+                    ? 'surface-navy'
+                    : idx % 3 === 1
+                      ? 'surface-slate'
+                      : 'surface-deep';
+                return `
+                  <article class="bento-card ${surfClass} p-7 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                      <h3 data-editable data-path="content.sec4.processes.${idx}.title" class="text-lg font-bold tracking-tight text-white">${esc(proc.title)}</h3>
+                      <p data-editable data-path="content.sec4.processes.${idx}.p1" class="dyn-body font-medium text-white">${esc(proc.p1)}</p>
+                      ${proc.p2 ? `<p data-editable data-path="content.sec4.processes.${idx}.p2" class="dyn-muted text-[#F2F2F2]">${esc(proc.p2)}</p>` : ''}
+
+                      ${proc.items && proc.items.length ? `
+                        <div class="pt-1 space-y-2">
+                          <div data-editable data-path="content.sec4.processes.${idx}.listLabel" class="text-xs font-bold uppercase tracking-wider text-[#A4AAB6]">${esc(proc.listLabel)}</div>
+                          <ul class="grid grid-cols-1 ${idx === 6 ? 'sm:grid-cols-2' : ''} gap-2">
+                            ${proc.items.map((it, itIdx) => `
+                              <li class="flex items-start gap-2.5">
+                                <span class="mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 bg-[#A4AAB6]"></span>
+                                <span data-editable data-path="content.sec4.processes.${idx}.items.${itIdx}" class="dyn-muted text-white/95">${esc(it)}</span>
+                              </li>
+                            `).join('')}
+                          </ul>
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <div class="pt-3 border-t border-white/20 text-xs font-medium leading-relaxed text-[#F2F2F2]">
+                      <span data-editable data-path="content.sec4.processes.${idx}.closing">${esc(proc.closing)}</span>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 5. ¿CÓMO NOS RELACIONAMOS CON LAS DEMÁS ÁREAS? ===================== -->
+        <section id="sec-relacion" class="story-section is-alt">
+          <div class="section-container space-y-10">
+            <div class="reveal-item space-y-4 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec5.num)}</span>
+              <h2 data-editable data-path="content.sec5.title" class="dyn-title">${esc(c.sec5.title)}</h2>
+              <div class="space-y-2">
+                <p data-editable data-path="content.sec5.p1" class="dyn-subtitle font-medium">${esc(c.sec5.p1)}</p>
+                <p data-editable data-path="content.sec5.p2" class="dyn-muted">${esc(c.sec5.p2)}</p>
+                <p data-editable data-path="content.sec5.p3" class="dyn-body font-bold" style="color: var(--text-primary);">${esc(c.sec5.p3)}</p>
+              </div>
+            </div>
+
+            <div class="reveal-item grid grid-cols-1 lg:grid-cols-2 gap-7">
+              <div class="bento-card surface-slate p-7 sm:p-8 space-y-5">
+                <h3 data-editable data-path="content.sec5.expectFromTitle" class="text-xl font-bold text-white">${esc(c.sec5.expectFromTitle)}</h3>
+                <div class="space-y-3.5">
+                  ${c.sec5.expectFrom.map((ef, idx) => `
+                    <div class="p-4 rounded-2xl border border-white/15 bg-black/25">
+                      <div data-editable data-path="content.sec5.expectFrom.${idx}.title" class="font-bold dyn-body text-white mb-1">${esc(ef.title)}</div>
+                      <p data-editable data-path="content.sec5.expectFrom.${idx}.desc" class="dyn-muted text-[#F2F2F2]">${esc(ef.desc)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="bento-card surface-navy p-7 sm:p-8 flex flex-col justify-between space-y-6">
+                <div class="space-y-5">
+                  <h3 data-editable data-path="content.sec5.expectOfTitle" class="text-xl font-bold text-white">${esc(c.sec5.expectOfTitle)}</h3>
+                  <ul class="space-y-3">
+                    ${c.sec5.expectOf.map((eo, idx) => `
+                      <li class="flex items-start gap-3">
+                        <span class="mt-1.5 w-2 h-2 rounded-full shrink-0 bg-[#A4AAB6]"></span>
+                        <span data-editable data-path="content.sec5.expectOf.${idx}" class="dyn-body text-white">${esc(eo)}</span>
+                      </li>
+                    `).join('')}
+                  </ul>
+                </div>
+
+                <div class="p-5 rounded-2xl surface-slate dyn-body font-medium text-white">
+                  <span data-editable data-path="content.sec5.closingNote">${esc(c.sec5.closingNote)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 6. AUTORIDAD Y RESPONSABILIDADES ===================== -->
+        <section id="sec-autoridad" class="story-section">
+          <div class="section-container space-y-12">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec6.num)}</span>
+              <h2 data-editable data-path="content.sec6.title" class="dyn-title">${esc(c.sec6.title)}</h2>
+              <p data-editable data-path="content.sec6.intro1" class="dyn-subtitle">${esc(c.sec6.intro1)}</p>
+              <p data-editable data-path="content.sec6.intro2" class="dyn-body font-medium">${esc(c.sec6.intro2)}</p>
+            </div>
+
+            <div class="reveal-item bento-card surface-deep overflow-hidden">
+              <div class="hidden md:grid md:grid-cols-12 px-7 py-4 text-xs font-bold uppercase tracking-wider text-white" style="background: linear-gradient(135deg, #33415C, #001845);">
+                <div data-editable data-path="content.sec6.matrixHeaders.0" class="md:col-span-4">${esc(c.sec6.matrixHeaders[0])}</div>
+                <div data-editable data-path="content.sec6.matrixHeaders.1" class="md:col-span-8">${esc(c.sec6.matrixHeaders[1])}</div>
+              </div>
+              <div class="divide-y divide-white/15">
+                ${c.sec6.matrix.map((row, idx) => {
+                  const rowSurf = idx === 1 ? 'surface-slate' : '';
+                  return `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 px-7 py-5 items-center ${rowSurf}">
+                      <div data-editable data-path="content.sec6.matrix.${idx}.fn" class="md:col-span-4 font-bold dyn-body text-white">${esc(row.fn)}</div>
+                      <div data-editable data-path="content.sec6.matrix.${idx}.resp" class="md:col-span-8 dyn-muted text-[#F2F2F2]">${esc(row.resp)}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="reveal-item space-y-6">
+              <div class="space-y-2 max-w-4xl">
+                <h3 data-editable data-path="content.sec6.obsTitle" class="text-2xl font-bold">${esc(c.sec6.obsTitle)}</h3>
+                <p data-editable data-path="content.sec6.obsIntro1" class="dyn-body">${esc(c.sec6.obsIntro1)}</p>
+                <p data-editable data-path="content.sec6.obsIntro2" class="dyn-body font-bold" style="color: var(--text-primary);">${esc(c.sec6.obsIntro2)}</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                ${c.sec6.obsSteps.map((st, idx) => {
+                  const stepSurf = idx === 0 ? 'surface-deep' : idx === 1 ? 'surface-slate' : idx === 2 ? 'surface-navy' : 'surface-cadet';
+                  const badgeBg = idx === 3 ? '#001845' : '#33415C';
+                  return `
+                    <div class="bento-card ${stepSurf} p-6 space-y-2.5">
+                      <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold text-white border border-white/20" style="background: ${badgeBg};">0${idx + 1}</span>
+                      <h4 data-editable data-path="content.sec6.obsSteps.${idx}.title" class="font-bold text-base text-white">${esc(st.title)}</h4>
+                      <p data-editable data-path="content.sec6.obsSteps.${idx}.desc" class="dyn-muted text-[#F2F2F2]">${esc(st.desc)}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="reveal-item bento-card surface-slate p-7 sm:p-8 space-y-4">
+              <h3 data-editable data-path="content.sec6.distinctionTitle" class="text-xl font-bold text-white">${esc(c.sec6.distinctionTitle)}</h3>
+              <p data-editable data-path="content.sec6.distinction1" class="dyn-body text-white font-medium">${esc(c.sec6.distinction1)}</p>
+              <p data-editable data-path="content.sec6.distinction2" class="dyn-body text-[#F2F2F2]">${esc(c.sec6.distinction2)}</p>
+            </div>
+
+            <div class="reveal-item bento-card surface-navy p-7 sm:p-8 space-y-6">
+              <div class="space-y-2">
+                <h3 data-editable data-path="content.sec6.managersTitle" class="text-2xl font-bold text-white">${esc(c.sec6.managersTitle)}</h3>
+                <p data-editable data-path="content.sec6.managersIntro1" class="dyn-body text-[#F2F2F2]">${esc(c.sec6.managersIntro1)}</p>
+                <p data-editable data-path="content.sec6.managersIntro2" class="dyn-body font-bold text-[#A4AAB6]">${esc(c.sec6.managersIntro2)}</p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${c.sec6.managersItems.map((mi, idx) => {
+                  const itemSurf = idx % 3 === 0 ? 'surface-deep' : idx % 3 === 1 ? 'surface-slate' : 'surface-navy';
+                  const numBg = idx % 2 === 0 ? '#33415C' : '#001845';
+                  return `
+                    <div class="p-4 rounded-2xl border ${itemSurf} flex items-start gap-3">
+                      <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 border border-white/25" style="background: ${numBg};">${idx + 1}</span>
+                      <span data-editable data-path="content.sec6.managersItems.${idx}" class="dyn-body text-white">${esc(mi)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="p-5 rounded-2xl surface-slate font-semibold dyn-body text-white">
+                <span data-editable data-path="content.sec6.managersClosing">${esc(c.sec6.managersClosing)}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 7. ¿QUÉ DEBEMOS EVITAR EN NUESTRA RELACIÓN CON CONTROL INTERNO? ===================== -->
+        <section id="sec-evitar" class="story-section is-alt">
+          <div class="section-container space-y-8">
+            <div class="reveal-item space-y-3 max-w-4xl">
+              <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec7.num)}</span>
+              <h2 data-editable data-path="content.sec7.title" class="dyn-title">${esc(c.sec7.title)}</h2>
+              <p data-editable data-path="content.sec7.intro" class="dyn-subtitle">${esc(c.sec7.intro)}</p>
+            </div>
+
+            <div class="reveal-item space-y-3">
+              <div class="hidden md:grid md:grid-cols-2 gap-5 px-5 py-2 text-xs font-bold uppercase tracking-wider">
+                <div data-editable data-path="content.sec7.leftHeader" class="text-rose-500">${esc(c.sec7.leftHeader)}</div>
+                <div data-editable data-path="content.sec7.rightHeader" style="color: var(--text-primary);">${esc(c.sec7.rightHeader)}</div>
+              </div>
+
+              ${c.sec7.rows.map((r, idx) => `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="bento-card surface-deep p-5 flex items-start gap-3.5 border-l-4 border-l-rose-500">
+                    <span class="w-6 h-6 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center text-xs font-bold shrink-0">✕</span>
+                    <span data-editable data-path="content.sec7.rows.${idx}.avoid" class="dyn-muted text-[#F2F2F2]">${esc(r.avoid)}</span>
+                  </div>
+                  <div class="bento-card ${idx % 2 === 0 ? 'surface-slate' : 'surface-navy'} p-5 flex items-start gap-3.5">
+                    <span class="w-6 h-6 rounded-full bg-white/20 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+                    <span data-editable data-path="content.sec7.rows.${idx}.correct" class="dyn-body font-medium text-white">${esc(r.correct)}</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================== 8. MENSAJE INSTITUCIONAL DE CIERRE & 9. TRES MENSAJES CLAVE ===================== -->
+        <section id="sec-cierre" class="story-section">
+          <div class="section-container space-y-12">
+            <div class="reveal-item bento-card surface-navy p-8 sm:p-10 space-y-6">
+              <div class="space-y-3">
+                <span class="text-xs font-bold tracking-widest uppercase text-[#A4AAB6]">SECCIÓN ${esc(c.sec8.num)}</span>
+                <h2 data-editable data-path="content.sec8.title" class="dyn-title text-white">${esc(c.sec8.title)}</h2>
+                <p data-editable data-path="content.sec8.lead" class="dyn-subtitle text-[#F2F2F2]">${esc(c.sec8.lead)}</p>
+              </div>
+
+              <div class="p-6 rounded-2xl surface-slate space-y-4">
+                <h3 data-editable data-path="content.sec8.headline" class="text-xl sm:text-2xl font-bold text-white">${esc(c.sec8.headline)}</h3>
+                <div class="space-y-3">
+                  ${c.sec8.paragraphs.map((p, idx) => `
+                    <p data-editable data-path="content.sec8.paragraphs.${idx}" class="dyn-body text-white/95">${esc(p)}</p>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="text-center py-3">
+                <p class="text-lg sm:text-xl font-bold tracking-tight text-white">
+                  «<span data-editable data-path="content.sec8.motto">${esc(c.sec8.motto)}</span>»
+                </p>
+              </div>
+            </div>
+
+            <div class="reveal-item space-y-6">
+              <div class="space-y-2">
+                <span class="text-xs font-bold tracking-widest uppercase" style="color: var(--text-muted);">SECCIÓN ${esc(c.sec9.num)}</span>
+                <h2 data-editable data-path="content.sec9.title" class="dyn-title">${esc(c.sec9.title)}</h2>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                ${c.sec9.cards.map((card, idx) => {
+                  const cardSurf = idx === 0 ? 'surface-slate' : idx === 1 ? 'surface-deep' : 'surface-navy';
+                  return `
+                    <div class="bento-card ${cardSurf} p-7 space-y-3">
+                      <div data-editable data-path="content.sec9.cards.${idx}.num" class="text-4xl font-bold tracking-tight text-white">${esc(card.num)}</div>
+                      <h3 data-editable data-path="content.sec9.cards.${idx}.title" class="text-lg font-bold leading-snug text-white">${esc(card.title)}</h3>
+                      <p data-editable data-path="content.sec9.cards.${idx}.desc" class="dyn-muted text-[#F2F2F2]">${esc(card.desc)}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+
+      bindEditableFields(main);
+      triggerScrollReveals();
+      setupScrollSpy();
+    }
+
+    // =========================================================================
+    // ANIMACIONES DE REVELACIÓN AL HACER SCROLL & SCROLL-SPY
+    // =========================================================================
+    function triggerScrollReveals() {
+      const items = document.querySelectorAll('.reveal-item');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(el => el.classList.add('is-visible'));
+        return;
+      }
+      const obs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      );
+      items.forEach((el) => obs.observe(el));
+    }
+
+    function setupScrollSpy() {
+      const links = document.querySelectorAll('#chapterNavBar .nav-chapter-link');
+      const sections = Array.from(links)
+        .map((lnk) => document.querySelector(lnk.getAttribute('href')))
+        .filter(Boolean);
+
+      window.addEventListener('scroll', () => {
+        const scrollPos = window.scrollY + 180;
+        let activeIdx = 0;
+        sections.forEach((sec, idx) => {
+          if (sec.offsetTop <= scrollPos) activeIdx = idx;
+        });
+        links.forEach((lnk, idx) => {
+          lnk.classList.toggle('is-active', idx === activeIdx);
+        });
+      }, { passive: true });
+    }
+
+    // =========================================================================
+    // MODAL DE CONFIGURACIONES (ENGRANE)
+    // =========================================================================
+    function syncSettingsModalControls() {
+      const cfg = appState.config;
+
+      document.querySelectorAll('.theme-opt-btn').forEach((btn) => {
+        const active = cfg.theme === btn.getAttribute('data-theme-opt');
+        btn.style.background = active ? '#33415C' : 'transparent';
+        btn.style.color = '#FFFFFF';
+      });
+
+      document.querySelectorAll('.accent-dot').forEach((dot) => {
+        const active = dot.getAttribute('data-accent-opt').toLowerCase() === (cfg.accentColor || '').toLowerCase();
+        dot.style.transform = active ? 'scale(1.22)' : 'scale(1)';
+        dot.style.outline = active ? '2px solid #FFFFFF' : 'none';
+        dot.style.outlineOffset = active ? '2px' : '0px';
+      });
+
+      const fontSel = document.getElementById('fontFamilySelect');
+      if (fontSel) fontSel.value = cfg.fontFamily;
+
+      document.getElementById('titleSizeInput').value = cfg.titleSize;
+      document.getElementById('titleSizeVal').textContent = `${cfg.titleSize}px`;
+
+      document.getElementById('subtitleSizeInput').value = cfg.subtitleSize;
+      document.getElementById('subtitleSizeVal').textContent = `${cfg.subtitleSize}px`;
+
+      document.getElementById('bodySizeInput').value = cfg.bodySize;
+      document.getElementById('bodySizeVal').textContent = `${cfg.bodySize}px`;
+
+      const prevLight = document.getElementById('settingsLogoLightPreview');
+      if (prevLight) {
+        prevLight.innerHTML = cfg.introLogoLight
+          ? `<img src="${cfg.introLogoLight}" class="w-full h-full object-contain" alt="Logo Claro" />`
+          : `<span class="text-[11px] font-bold">CL</span>`;
+      }
+
+      const prevDark = document.getElementById('settingsLogoDarkPreview');
+      if (prevDark) {
+        prevDark.innerHTML = cfg.introLogoDark
+          ? `<img src="${cfg.introLogoDark}" class="w-full h-full object-contain" alt="Logo Oscuro" />`
+          : `<span class="text-[11px] font-bold">OS</span>`;
+      }
+
+      const kickerInp = document.getElementById('cfgIntroKicker');
+      if (kickerInp && document.activeElement !== kickerInp) kickerInp.value = cfg.introKicker || '';
+
+      const titleInp = document.getElementById('cfgIntroTitle');
+      if (titleInp && document.activeElement !== titleInp) titleInp.value = cfg.introTitle || '';
+
+      const descInp = document.getElementById('cfgIntroDesc');
+      if (descInp && document.activeElement !== descInp) descInp.value = cfg.introDesc || '';
+
+      const btnInp = document.getElementById('cfgIntroBtnText');
+      if (btnInp && document.activeElement !== btnInp) btnInp.value = cfg.introBtnText || '';
+
+      document.getElementById('introLogoSizeInput').value = cfg.introLogoSize;
+      document.getElementById('introLogoSizeVal').textContent = `${cfg.introLogoSize}px`;
+
+      document.getElementById('introTextSizeInput').value = cfg.introTextSize;
+      document.getElementById('introTextSizeVal').textContent = `${cfg.introTextSize}px`;
+
+      const pauseInp = document.getElementById('introSpinPauseInput');
+      if (pauseInp && document.activeElement !== pauseInp) {
+        pauseInp.value = cfg.introSpinPauseSec ?? 3;
+      }
+
+      const sw = document.getElementById('settingsEditSwitch');
+      if (sw) {
+        sw.classList.toggle('is-on', isEditMode && Boolean(adminMeta.loggedInUser));
+        sw.setAttribute('aria-checked', String(isEditMode && Boolean(adminMeta.loggedInUser)));
+      }
+    }
+
+    function compressImageToDataUrl(file, maxDim = 320) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const w = Math.round(img.width * scale);
+            const h = Math.round(img.height * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/png', 0.9));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      initPasswordEyeToggles();
+
+      document.getElementById('startPresentationBtn').addEventListener('click', dismissIntro);
+      document.getElementById('returnIntroBtn').addEventListener('click', showIntroAgain);
+
+      document.addEventListener('keydown', (e) => {
+        if (
+          document.activeElement &&
+          (document.activeElement.hasAttribute('data-editable') ||
+            ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName))
+        ) {
+          return;
+        }
+        const introHidden = document.getElementById('introOverlay').classList.contains('is-hidden');
+        if (!introHidden && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          dismissIntro();
+        }
+      });
+
+      document.getElementById('settingsEditSwitch').addEventListener('click', () => {
+        toggleEditMode();
+      });
+
+      const settingsModal = document.getElementById('settingsModal');
+      document.getElementById('openSettingsBtn').addEventListener('click', async () => {
+        setAdminFeedback('');
+        await refreshAdminStatus();
+        syncSettingsModalControls();
+        settingsModal.classList.remove('hidden');
+        settingsModal.classList.add('flex');
+      });
+
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+      });
+
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) {
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+        }
+      });
+
+      // --- Eventos de Administrador Principal ---
+      document.getElementById('setupAdminSubmitBtn').addEventListener('click', async () => {
+        const user = (document.getElementById('setupUsernameInput').value || '').trim();
+        const pass = document.getElementById('setupPasswordInput').value || '';
+        const confirmPass = document.getElementById('setupConfirmPasswordInput').value || '';
+
+        if (user.length < 3) {
+          setAdminFeedback('El usuario debe tener al menos 3 caracteres.', true);
+          return;
+        }
+        const pwdErr = validatePasswordStrength(pass);
+        if (pwdErr) {
+          setAdminFeedback(pwdErr, true);
+          return;
+        }
+        if (pass !== confirmPass) {
+          setAdminFeedback('La contraseña y su confirmación no coinciden.', true);
+          return;
+        }
+        if (!supabaseClient) {
+          setAdminFeedback('No hay conexión con Supabase para registrar el administrador.', true);
+          return;
+        }
+
+        const { data, error } = await supabaseClient.rpc('ci_admin_setup', {
+          p_scope_id: RECORD_ID,
+          p_username: user,
+          p_password: pass
+        });
+
+        if (error || !data || !data.ok) {
+          setAdminFeedback((data && data.error) || (error && error.message) || 'No se pudo registrar el administrador.', true);
+          return;
+        }
+
+        adminMeta.initialized = true;
+        adminMeta.username = data.username;
+        adminMeta.loggedInUser = data.username;
+        persistAdminSession(data.username);
+        document.getElementById('setupUsernameInput').value = '';
+        document.getElementById('setupPasswordInput').value = '';
+        document.getElementById('setupConfirmPasswordInput').value = '';
+        renderAdminAuthUI();
+        setAdminFeedback('Administrador principal guardado de forma segura en Supabase.');
+      });
+
+      document.getElementById('loginAdminSubmitBtn').addEventListener('click', async () => {
+        const user = (document.getElementById('loginUsernameInput').value || '').trim();
+        const pass = document.getElementById('loginPasswordInput').value || '';
+
+        if (!user || !pass) {
+          setAdminFeedback('Ingresa usuario y contraseña.', true);
+          return;
+        }
+        if (!supabaseClient) {
+          setAdminFeedback('No hay conexión con Supabase.', true);
+          return;
+        }
+
+        const { data, error } = await supabaseClient.rpc('ci_admin_login', {
+          p_scope_id: RECORD_ID,
+          p_username: user,
+          p_password: pass
+        });
+
+        if (error || !data || !data.ok) {
+          setAdminFeedback((data && data.error) || (error && error.message) || 'Credenciales inválidas.', true);
+          return;
+        }
+
+        adminMeta.loggedInUser = data.username;
+        persistAdminSession(data.username);
+        document.getElementById('loginUsernameInput').value = '';
+        document.getElementById('loginPasswordInput').value = '';
+        renderAdminAuthUI();
+        setAdminFeedback(`Sesión iniciada como ${data.username}.`);
+      });
+
+      document.getElementById('adminLogoutBtn').addEventListener('click', () => {
+        adminMeta.loggedInUser = null;
+        persistAdminSession(null);
+        document.getElementById('changePasswordForm').classList.add('hidden');
+        toggleEditMode(false);
+        renderAdminAuthUI();
+        setAdminFeedback('Sesión cerrada.');
+      });
+
+      document.getElementById('toggleChangePassBtn').addEventListener('click', () => {
+        const form = document.getElementById('changePasswordForm');
+        form.classList.toggle('hidden');
+        setAdminFeedback('');
+      });
+
+      document.getElementById('changePasswordSubmitBtn').addEventListener('click', async () => {
+        const curPass = document.getElementById('currentPasswordInput').value || '';
+        const newPass = document.getElementById('newPasswordInput').value || '';
+        const confirmNewPass = document.getElementById('confirmNewPasswordInput').value || '';
+
+        if (!curPass) {
+          setAdminFeedback('Ingresa tu contraseña actual.', true);
+          return;
+        }
+        const pwdErr = validatePasswordStrength(newPass);
+        if (pwdErr) {
+          setAdminFeedback(pwdErr, true);
+          return;
+        }
+        if (newPass !== confirmNewPass) {
+          setAdminFeedback('La nueva contraseña y su confirmación no coinciden.', true);
+          return;
+        }
+        if (!supabaseClient || !adminMeta.loggedInUser) {
+          setAdminFeedback('Sesión no disponible.', true);
+          return;
+        }
+
+        const { data, error } = await supabaseClient.rpc('ci_admin_change_password', {
+          p_scope_id: RECORD_ID,
+          p_username: adminMeta.loggedInUser,
+          p_current_password: curPass,
+          p_new_password: newPass
+        });
+
+        if (error || !data || !data.ok) {
+          setAdminFeedback((data && data.error) || (error && error.message) || 'No se pudo actualizar la contraseña.', true);
+          return;
+        }
+
+        document.getElementById('currentPasswordInput').value = '';
+        document.getElementById('newPasswordInput').value = '';
+        document.getElementById('confirmNewPasswordInput').value = '';
+        document.getElementById('changePasswordForm').classList.add('hidden');
+        setAdminFeedback('Contraseña actualizada correctamente.');
+      });
+
+      // --- Eventos de Configuración Visual y Contenido ---
+      document.getElementById('previewIntroFromSettingsBtn').addEventListener('click', () => {
+        settingsModal.classList.add('hidden');
+        settingsModal.classList.remove('flex');
+        showIntroAgain();
+      });
+
+      document.querySelectorAll('.theme-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.config.theme = btn.getAttribute('data-theme-opt');
+          applyAllVisualConfig();
+          pushStateToSupabase(false);
+        });
+      });
+
+      document.querySelectorAll('.accent-dot').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          appState.config.accentColor = dot.getAttribute('data-accent-opt');
+          applyAllVisualConfig();
+          pushStateToSupabase(false);
+        });
+      });
+
+      document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
+        appState.config.fontFamily = e.target.value;
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('titleSizeInput').addEventListener('input', (e) => {
+        appState.config.titleSize = Number(e.target.value);
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('subtitleSizeInput').addEventListener('input', (e) => {
+        appState.config.subtitleSize = Number(e.target.value);
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('bodySizeInput').addEventListener('input', (e) => {
+        appState.config.bodySize = Number(e.target.value);
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('uploadLogoLightBtn').addEventListener('click', () => {
+        document.getElementById('logoLightFileInput').click();
+      });
+      document.getElementById('logoLightFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          appState.config.introLogoLight = await compressImageToDataUrl(file, 320);
+          applyAllVisualConfig();
+          pushStateToSupabase(true);
+        } catch {
+          alert('No se pudo cargar el logo para modo claro.');
+        }
+        e.target.value = '';
+      });
+      document.getElementById('removeLogoLightBtn').addEventListener('click', () => {
+        appState.config.introLogoLight = null;
+        applyAllVisualConfig();
+        pushStateToSupabase(true);
+      });
+
+      document.getElementById('uploadLogoDarkBtn').addEventListener('click', () => {
+        document.getElementById('logoDarkFileInput').click();
+      });
+      document.getElementById('logoDarkFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          appState.config.introLogoDark = await compressImageToDataUrl(file, 320);
+          applyAllVisualConfig();
+          pushStateToSupabase(true);
+        } catch {
+          alert('No se pudo cargar el logo para modo oscuro.');
+        }
+        e.target.value = '';
+      });
+      document.getElementById('removeLogoDarkBtn').addEventListener('click', () => {
+        appState.config.introLogoDark = null;
+        applyAllVisualConfig();
+        pushStateToSupabase(true);
+      });
+
+      document.getElementById('cfgIntroKicker').addEventListener('input', (e) => {
+        appState.config.introKicker = e.target.value;
+        document.getElementById('introKickerEl').textContent = e.target.value;
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('cfgIntroTitle').addEventListener('input', (e) => {
+        appState.config.introTitle = e.target.value;
+        document.getElementById('introTitleEl').textContent = e.target.value;
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('cfgIntroDesc').addEventListener('input', (e) => {
+        appState.config.introDesc = e.target.value;
+        document.getElementById('introDescEl').textContent = e.target.value;
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('cfgIntroBtnText').addEventListener('input', (e) => {
+        appState.config.introBtnText = e.target.value;
+        document.getElementById('introBtnTextEl').textContent = e.target.value;
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('introLogoSizeInput').addEventListener('input', (e) => {
+        appState.config.introLogoSize = Number(e.target.value);
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('introTextSizeInput').addEventListener('input', (e) => {
+        appState.config.introTextSize = Number(e.target.value);
+        applyAllVisualConfig();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('introSpinPauseInput').addEventListener('change', (e) => {
+        const val = Math.max(0, Number(e.target.value) || 0);
+        appState.config.introSpinPauseSec = val;
+        e.target.value = val;
+        triggerSingleIntroSpinAndScheduleNext();
+        pushStateToSupabase(false);
+      });
+
+      document.getElementById('forcePushSupabaseBtn').addEventListener('click', () => {
+        pushStateToSupabase(true);
+      });
+
+      document.getElementById('resetDefaultDataBtn').addEventListener('click', async () => {
+        if (!confirm('¿Deseas restaurar todo el texto y estilos originales de la inducción?')) return;
+        appState = getDefaultState();
+        applyAllVisualConfig();
+        renderIntro();
+        renderStoryPage();
+        await pushStateToSupabase(true);
+      });
+
+      applyAllVisualConfig();
+      renderIntro();
+      renderStoryPage();
+      initSupabaseSync();
+    });
+  </script>
+</body>
+</html>
