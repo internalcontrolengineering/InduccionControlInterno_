@@ -2586,22 +2586,114 @@
     }
 
     // =========================================================================
+    // PANTALLA COMPLETA (doble clic) + utilidades de interacción
+    // =========================================================================
+    function isInteractiveTarget(el) {
+      if (!el || typeof el.closest !== 'function') return false;
+      return Boolean(
+        el.closest(
+          'button, a, input, textarea, select, label, [contenteditable="true"], .ios-switch, .pwd-eye-btn, .nav-chapter-link, .gear-trigger, .theme-opt-btn, .accent-dot, .intro-start-btn'
+        )
+      );
+    }
+
+    async function toggleAppFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          const root = document.documentElement;
+          if (root.requestFullscreen) await root.requestFullscreen();
+          else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (e) {
+        console.warn('[CI] Pantalla completa no disponible:', e);
+      }
+    }
+
+    // =========================================================================
     // EVENT LISTENERS
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       initPasswordEyeToggles();
 
-      document.getElementById('startPresentationBtn').addEventListener('click', dismissIntro);
-      document.getElementById('returnIntroBtn').addEventListener('click', showIntroAgain);
+      const startBtn = document.getElementById('startPresentationBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dismissIntro();
+        });
+      }
+      document.getElementById('returnIntroBtn').addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        showIntroAgain();
+      });
+
+      // Doble clic en zona no interactiva: entrar/salir de pantalla completa
+      document.addEventListener('dblclick', (e) => {
+        if (isInteractiveTarget(e.target)) return;
+        const settingsModal = document.getElementById('settingsModal');
+        if (settingsModal && !settingsModal.classList.contains('hidden')) return;
+        e.preventDefault();
+        toggleAppFullscreen();
+      });
+
+      function isElementVisible(el) {
+        if (!el) return false;
+        if (el.classList.contains('hidden')) return false;
+        let node = el;
+        while (node && node !== document.body) {
+          if (node.classList && node.classList.contains('hidden')) return false;
+          node = node.parentElement;
+        }
+        return true;
+      }
 
       document.addEventListener('keydown', (e) => {
-        if (
-          document.activeElement &&
-          (document.activeElement.hasAttribute('data-editable') ||
-            ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName))
-        ) {
+        if (e.key === 'Escape') {
+          const settingsModalEl = document.getElementById('settingsModal');
+          if (settingsModalEl && !settingsModalEl.classList.contains('hidden')) {
+            closeSettingsAndLogout();
+          }
           return;
         }
+
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+
+        const active = document.activeElement;
+        const tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+        const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        const inEditable = active && active.hasAttribute && active.hasAttribute('data-editable');
+
+        // Enter dentro de campos del modal de configuración → ejecutar acción del bloque visible
+        if (e.key === 'Enter' && inField) {
+          const settingsModalEl = document.getElementById('settingsModal');
+          const modalOpen = settingsModalEl && !settingsModalEl.classList.contains('hidden');
+          if (modalOpen) {
+            e.preventDefault();
+            if (isElementVisible(document.getElementById('adminLoginBox'))) {
+              document.getElementById('loginAdminSubmitBtn')?.click();
+              return;
+            }
+            if (isElementVisible(document.getElementById('adminSetupBox'))) {
+              document.getElementById('setupAdminSubmitBtn')?.click();
+              return;
+            }
+            if (isElementVisible(document.getElementById('changePasswordForm'))) {
+              document.getElementById('changePasswordSubmitBtn')?.click();
+              return;
+            }
+          }
+          return;
+        }
+
+        if (inField || inEditable) return;
+
+        // Intro visible: Enter o Espacio inicia la inducción
         const introHidden = document.getElementById('introOverlay').classList.contains('is-hidden');
         if (!introHidden && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
@@ -2628,12 +2720,6 @@
 
       settingsModal.addEventListener('click', (e) => {
         if (e.target === settingsModal) {
-          closeSettingsAndLogout();
-        }
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) {
           closeSettingsAndLogout();
         }
       });
